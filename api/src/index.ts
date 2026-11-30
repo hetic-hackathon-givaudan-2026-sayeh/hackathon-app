@@ -221,5 +221,34 @@ server.get('/api/trends/:id', async (req, res) => {
   res.json({ ...tendance.rows[0], historique: historique.rows });
 });
 
+// --- Clients et matching (produit) : l'API lit ce que l'équipe a écrit en base ---
+
+server.get('/api/clients', async (_req, res) => {
+  const result = await pool.query(
+    `select id, label, sector, brand_positioning, active_markets,
+            innovation_cycle_months, client_data_source
+     from clients order by label`,
+  );
+  res.json(result.rows);
+});
+
+server.get('/api/matches', async (req, res) => {
+  const limit = req.query.limit === undefined ? 100 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+    res
+      .status(400)
+      .json({ error: 'limit doit \u00eatre un entier entre 1 et 1000' });
+    return;
+  }
+
+  const result = await pool.query(
+    `select id, trend_id, client_id, market, fit_score, fit_level,
+            fit_criteria, opportunity_score, client_data_source
+     from matchs order by fit_score desc nulls last limit $1`,
+    [limit],
+  );
+  res.json(result.rows);
+});
+
 // Sans hôte explicite, Node écoute sur toutes les interfaces
 server.listen(port, () => console.log(`API sur http://localhost:${port}`));
