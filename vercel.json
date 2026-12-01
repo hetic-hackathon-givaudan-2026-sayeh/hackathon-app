@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://trendpulse-api-7d7e.onrender.com/api/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ]
 }
