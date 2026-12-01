@@ -196,6 +196,11 @@ type Etat = {
   clients: ClientVue[];
   compatibilite: (t: Tendance, clientId: string) => Compatibilite;
   cleData: (t: Tendance) => string | undefined;
+  clientsData: ClientData[];
+  meilleurMatch: (
+    t: Tendance,
+    secteur?: string,
+  ) => { client: ClientData; match: MatchData } | null;
 };
 const Contexte = createContext<Etat | null>(null);
 
@@ -290,6 +295,11 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
       );
       return details.map(normaliser);
     };
+    const portefeuilleApi = () =>
+      Promise.all([
+        lireJson<ClientData[]>('/api/clients').catch(() => []),
+        lireJson<MatchData[]>('/api/matches?limit=500').catch(() => []),
+      ]);
     const depuisDemo = () =>
       lireJson<TendanceApi[]>(`${import.meta.env.BASE_URL}donnees-demo.json`);
 
@@ -317,24 +327,38 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
         setMatches(m);
         setCles(c);
         const libelles = Object.fromEntries(
-          clients.map((x) => [x.id, x.label]),
+          clients.map((x) => [String(x.id), x.label]),
         );
         afficher(tendances, (t) => {
           const meilleur = m
-            .filter((x) => x.trend_id === c[t.id])
+            .filter((x) => String(x.trend_id) === c[t.id])
             .sort(
               (a, b) => (b.opportunity_score ?? 0) - (a.opportunity_score ?? 0),
             )[0];
           return meilleur
-            ? (libelles[meilleur.client_id] ?? meilleur.client_id)
+            ? (libelles[String(meilleur.client_id)] ??
+                String(meilleur.client_id))
             : '—';
         });
       })
       .catch(() =>
-        depuisApi()
-          .then((liste) => {
+        Promise.all([depuisApi(), portefeuilleApi()])
+          .then(([liste, [clientsApi, matchesApi]]) => {
             setSource('api');
-            afficher(liste, meilleurExemple);
+            setClientsData(clientsApi);
+            setMatches(matchesApi);
+            setCles(Object.fromEntries(liste.map((t) => [t.id, String(t.id)])));
+            const libelles = Object.fromEntries(
+              clientsApi.map((x) => [String(x.id), x.label]),
+            );
+            afficher(liste, (t) => {
+              const meilleur = matchesApi
+                .filter((x) => String(x.trend_id) === String(t.id))
+                .sort((a, b) => (b.fit_score ?? 0) - (a.fit_score ?? 0))[0];
+              return meilleur
+                ? (libelles[String(meilleur.client_id)] ?? '—')
+                : meilleurExemple(t);
+            });
           })
           .catch(() =>
             depuisDemo().then((liste) => {
@@ -364,9 +388,9 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
     );
 
   const clients: ClientVue[] =
-    source === 'data' && clientsData.length
+    source !== 'demo' && clientsData.length
       ? clientsData.map((c) => ({
-          id: c.id,
+          id: String(c.id),
           name: c.label,
           type: c.brand_positioning ?? c.sector,
           country: c.active_markets.join(', ') || '—',
@@ -375,9 +399,13 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
       : CLIENTS;
 
   const compatibilite = (t: Tendance, clientId: string): Compatibilite => {
-    if (source !== 'data') return compatibiliteExemple(t.name, clientId);
+    if (source === 'demo' || !matches.length)
+      return compatibiliteExemple(t.name, clientId);
     const m = matches
-      .filter((x) => x.trend_id === cles[t.id] && x.client_id === clientId)
+      .filter(
+        (x) =>
+          String(x.trend_id) === cles[t.id] && String(x.client_id) === clientId,
+      )
       .sort(
         (a, b) => (b.opportunity_score ?? 0) - (a.opportunity_score ?? 0),
       )[0];
@@ -414,6 +442,29 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
     };
   };
 
+  const meilleurMatch = (t: Tendance, secteur?: string) => {
+    const cle = cles[t.id];
+    if (!cle) return null;
+    const candidats = matches
+      .filter((x) => String(x.trend_id) === cle)
+      .map((match) => ({
+        match,
+        client: clientsData.find(
+          (c) => String(c.id) === String(match.client_id),
+        ),
+      }))
+      .filter((x): x is { match: MatchData; client: ClientData } =>
+        Boolean(x.client),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.client.sector === secteur) -
+            Number(a.client.sector === secteur) ||
+          (b.match.fit_score ?? 0) - (a.match.fit_score ?? 0),
+      );
+    return candidats[0] ?? null;
+  };
+
   const valeur: Etat = {
     trends,
     courante: trends.find((t) => t.id === idCourant) ?? trends[0],
@@ -425,6 +476,8 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
     clients,
     compatibilite,
     cleData: (t) => cles[t.id],
+    clientsData,
+    meilleurMatch,
   };
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

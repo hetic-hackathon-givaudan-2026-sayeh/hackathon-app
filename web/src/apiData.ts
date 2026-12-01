@@ -49,7 +49,7 @@ type Detail = {
   data_origins: Record<string, number>;
 };
 export type ClientData = {
-  id: string;
+  id: string | number;
   label: string;
   sector: string;
   brand_positioning?: string | null;
@@ -59,8 +59,8 @@ export type ClientData = {
 };
 export type MatchData = {
   id: number;
-  trend_id: string;
-  client_id: string;
+  trend_id: string | number;
+  client_id: string | number;
   market: string | null;
   fit_score: number | null;
   fit_level: string | null;
@@ -196,7 +196,7 @@ export async function chargerDepuisData(): Promise<{
       parMarche.set(p.market, (parMarche.get(p.market) ?? 0) + p.signal_volume);
     }
     const opportunites = matches
-      .filter((m) => m.trend_id === item.trend.id)
+      .filter((m) => String(m.trend_id) === String(item.trend.id))
       .map((m) => m.opportunity_score ?? 0);
     const reel = (d?.data_origins.reel ?? 0) > 0;
     return {
