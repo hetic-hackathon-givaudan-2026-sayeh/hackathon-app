@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { estAlerte, texteFenetre, useDonnees } from './donnees';
 import { genererPitchData } from './apiData';
 import { Globe } from './Globe';
+import { Newsletter } from './Newsletter';
 import {
   ArrowRight,
   Bell,
@@ -17,6 +18,7 @@ import {
   FolderKanban,
   Leaf,
   LineChart,
+  Mail,
   MapPin,
   Menu,
   MessageCircleMore,
@@ -33,7 +35,7 @@ import {
   X,
 } from 'lucide-react';
 
-type View = 'feed' | 'radar' | 'evidence' | 'matching' | 'pitch';
+type View = 'feed' | 'radar' | 'evidence' | 'matching' | 'pitch' | 'newsletter';
 
 const navigation: { id: View; label: string; icon: typeof Radar }[] = [
   { id: 'feed', label: 'Opportunités', icon: Sparkles },
@@ -41,6 +43,7 @@ const navigation: { id: View; label: string; icon: typeof Radar }[] = [
   { id: 'evidence', label: 'Preuves', icon: LineChart },
   { id: 'matching', label: 'Portefeuille clients', icon: Users },
   { id: 'pitch', label: 'Pitch Studio', icon: PenLine },
+  { id: 'newsletter', label: 'Newsletter', icon: Mail },
 ];
 
 function BrandMark({ onClick }: { onClick: () => void }) {
@@ -137,6 +140,7 @@ function Topbar({
     evidence: `${nom} · Preuves`,
     matching: `${nom} · Client Matching`,
     pitch: `${nom} · Pitch Studio`,
+    newsletter: 'Newsletter',
   };
   const maj = trends
     .map((t) => t.api.maj_le)
@@ -1496,6 +1500,9 @@ export default function App() {
         {view === 'evidence' && <Evidence go={setView} notify={notify} />}
         {view === 'matching' && <Matching go={setView} notify={notify} />}
         {view === 'pitch' && <Pitch notify={notify} go={setView} />}
+        {view === 'newsletter' && (
+          <Newsletter allerPitch={() => setView('pitch')} notify={notify} />
+        )}
       </div>
       {searchOpen && (
         <div
