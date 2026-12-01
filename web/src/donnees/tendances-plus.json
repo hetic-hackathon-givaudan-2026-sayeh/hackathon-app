@@ -1,0 +1,430 @@
+{
+  "yuzu": {
+    "id": "yuzu",
+    "nom": "Yuzu",
+    "secteur": "food",
+    "rubrique": "proposer",
+    "quoi": "L'agrume japonais s'installe dans les boissons premium et la confiserie.",
+    "pourquoi": "Il reste de quoi développer avant son arrivée en France, mais la marge est courte : c'est le moment de lancer le brief.",
+    "photo": "photos/botanical.jpg",
+    "pos": "50% 40%",
+    "phrase": "L'intérêt progresse régulièrement depuis trois ans au Japon, sans retomber après ses hausses : une tendance installée.",
+    "notes": "agrume, zesté, floral, acidulé",
+    "origine": "Japon",
+    "cible": "France",
+    "stade": "Accélération",
+    "tds": {
+      "score": 83,
+      "lecture": "Tendance validée",
+      "criteres": [
+        ["Persistance dans le temps", 84],
+        ["Régularité de croissance", 80],
+        ["Diversité des sources", 100],
+        ["Diffusion géographique et catégorielle", 72],
+        ["Adoption précoce crédible", 70]
+      ],
+      "penalite": 0
+    },
+    "confiance": {
+      "score": 92,
+      "details": [
+        "6 types de sources sur 8",
+        "36 mois d’historique",
+        "mise à jour il y a 3 jours",
+        "72 % des signaux sur le marché visé",
+        "9 cas comparables"
+      ]
+    },
+    "signaux": 134,
+    "sources": [
+      {
+        "texte": "Boisson pétillante agrumes lancée par une marque régionale",
+        "type": "Lancements produits",
+        "marche": "France",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Dossier « agrumes japonais » dans un titre de la presse ingrédients",
+        "type": "Presse professionnelle",
+        "marche": "France",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Douze références yuzu en ligne chez un distributeur spécialisé",
+        "type": "Retail et e-commerce",
+        "marche": "France",
+        "date": "date simulée"
+      }
+    ],
+    "fenetre": {
+      "min": 8,
+      "max": 14,
+      "cas": 9,
+      "confiance": "forte"
+    },
+    "matching": [
+      {
+        "client": "A",
+        "opp": 86,
+        "fit": 94,
+        "raisons": [
+          "Même positionnement : premium, naturel et audace",
+          "Même cible : 25-40 ans et CSP+",
+          "Les boissons sont sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      },
+      {
+        "client": "B",
+        "opp": 76,
+        "fit": 70,
+        "raisons": [
+          "Même positionnement : naturel",
+          "Cible en partie commune : CSP+",
+          "La confiserie est sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      },
+      {
+        "client": "D",
+        "opp": 74,
+        "fit": 67,
+        "raisons": [
+          "Même positionnement : audace",
+          "Cible en partie commune : 25-40 ans",
+          "Catégorie différente (snacking) : une déclinaison à imaginer",
+          "La France fait partie de ses marchés actifs"
+        ]
+      },
+      {
+        "client": "C",
+        "opp": 70,
+        "fit": 55,
+        "raisons": [
+          "Même positionnement : naturel",
+          "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+          "La France fait partie de ses marchés actifs",
+          "Prochaine fenêtre de lancement dans 14 mois environ"
+        ]
+      }
+    ]
+  },
+  "tremella": {
+    "id": "tremella",
+    "nom": "Tremella",
+    "secteur": "beauty",
+    "rubrique": "proposer",
+    "quoi": "Le champignon des neiges arrive dans les soins hydratants.",
+    "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+    "photo": "photos/quiet-vitality.jpg",
+    "pos": "42% 44%",
+    "phrase": "Le champignon des neiges, utilisé en Asie pour hydrater la peau, passe des soins chinois et coréens aux lancements européens : la courbe monte sans à-coups.",
+    "notes": "hydratant, texture gelée, végétal, doux",
+    "origine": "Chine",
+    "cible": "France",
+    "stade": "Émergence",
+    "tds": {
+      "score": 79,
+      "lecture": "Tendance validée",
+      "criteres": [
+        ["Persistance dans le temps", 76],
+        ["Régularité de croissance", 80],
+        ["Diversité des sources", 100],
+        ["Diffusion géographique et catégorielle", 66],
+        ["Adoption précoce crédible", 68]
+      ],
+      "penalite": 0
+    },
+    "confiance": {
+      "score": 81,
+      "details": [
+        "6 types de sources sur 8",
+        "30 mois d’historique",
+        "mise à jour il y a 4 jours",
+        "62 % des signaux sur le marché visé",
+        "6 cas comparables"
+      ]
+    },
+    "signaux": 102,
+    "sources": [
+      {
+        "texte": "Sérum hydratant à la tremella lancé par une marque coréenne",
+        "type": "Lancements produits",
+        "marche": "Corée du Sud",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Rubrique « hydratation végétale » ouverte par un e-commerçant beauté",
+        "type": "Retail et e-commerce",
+        "marche": "France",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Étude sur les polysaccharides de la tremella et la rétention d’eau",
+        "type": "Recherche académique",
+        "marche": "Chine",
+        "date": "date simulée"
+      }
+    ],
+    "fenetre": {
+      "min": 14,
+      "max": 22,
+      "cas": 6,
+      "confiance": "moyenne"
+    },
+    "matching": [
+      {
+        "client": "F",
+        "opp": 82,
+        "fit": 93,
+        "raisons": [
+          "Même positionnement : bien-être, naturel et clean",
+          "Même cible : 25-40 ans et 18-25 ans",
+          "Le soin du visage est sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      }
+    ]
+  },
+  "centella": {
+    "id": "centella",
+    "nom": "Centella barrière",
+    "secteur": "beauty",
+    "rubrique": "proposer",
+    "quoi": "Les soins « barrière cutanée » à la centella passent des réseaux à l’e-commerce, puis aux rayons.",
+    "pourquoi": "La tendance arrivera en France avant le produit : à garder pour un cycle plus court.",
+    "photo": "photos/quiet-vitality.jpg",
+    "pos": "45% 40%",
+    "phrase": "Les soins « barrière cutanée » à la centella passent des réseaux à l’e-commerce, puis aux rayons : le signal est là, le temps manque.",
+    "notes": "herbacé, frais, vert, texture gel",
+    "origine": "Corée du Sud",
+    "cible": "France",
+    "stade": "Accélération",
+    "tds": {
+      "score": 83,
+      "lecture": "Tendance validée",
+      "criteres": [
+        ["Persistance dans le temps", 82],
+        ["Régularité de croissance", 78],
+        ["Diversité des sources", 100],
+        ["Diffusion géographique et catégorielle", 76],
+        ["Adoption précoce crédible", 68]
+      ],
+      "penalite": 0
+    },
+    "confiance": {
+      "score": 95,
+      "details": [
+        "6 types de sources sur 8",
+        "36 mois d’historique",
+        "mise à jour il y a 2 jours",
+        "74 % des signaux sur le marché visé",
+        "10 cas comparables"
+      ]
+    },
+    "signaux": 122,
+    "sources": [
+      {
+        "texte": "Catégorie « barrière cutanée » créée par un e-commerçant beauté",
+        "type": "Retail et e-commerce",
+        "marche": "France",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Revue sur les actifs apaisants de la centella asiatica",
+        "type": "Recherche académique",
+        "marche": "Corée du Sud",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Ingrédient conforme au règlement cosmétique européen",
+        "type": "Institutionnel et réglementaire",
+        "marche": "France",
+        "date": "date simulée"
+      }
+    ],
+    "fenetre": {
+      "min": 6,
+      "max": 12,
+      "cas": 10,
+      "confiance": "forte"
+    },
+    "matching": [
+      {
+        "client": "F",
+        "opp": 85,
+        "fit": 93,
+        "raisons": [
+          "Même positionnement : bien-être, naturel et clean",
+          "Même cible : 18-25 ans et 25-40 ans",
+          "Le soin du visage est sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      }
+    ]
+  },
+  "black-garlic": {
+    "id": "black-garlic",
+    "nom": "Black garlic",
+    "secteur": "food",
+    "rubrique": "proposer",
+    "quoi": "L’ail noir fermenté, venu de Corée, monte dans la restauration avant d’arriver en rayon.",
+    "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+    "photo": "photos/white-flower.jpg",
+    "pos": "60% 40%",
+    "phrase": "Montée régulière dans la restauration, puis en rayon : à préparer avec les clients du salé.",
+    "notes": "umami, balsamique, caramélisé",
+    "origine": "Corée du Sud",
+    "cible": "France",
+    "stade": "Émergence",
+    "tds": {
+      "score": 73,
+      "lecture": "Tendance émergente",
+      "criteres": [
+        ["Persistance dans le temps", 68],
+        ["Régularité de croissance", 70],
+        ["Diversité des sources", 100],
+        ["Diffusion géographique et catégorielle", 58],
+        ["Adoption précoce crédible", 60]
+      ],
+      "penalite": 0
+    },
+    "confiance": {
+      "score": 80,
+      "details": [
+        "6 types de sources sur 8",
+        "30 mois d’historique",
+        "mise à jour il y a 6 jours",
+        "55 % des signaux sur le marché visé",
+        "6 cas comparables"
+      ]
+    },
+    "signaux": 60,
+    "sources": [
+      {
+        "texte": "Ail noir cité dans un panorama des cartes de bistronomie",
+        "type": "Presse professionnelle",
+        "marche": "France",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Étude sur les composés aromatiques de l’ail fermenté",
+        "type": "Recherche académique",
+        "marche": "Corée du Sud",
+        "date": "date simulée"
+      }
+    ],
+    "fenetre": {
+      "min": 12,
+      "max": 20,
+      "cas": 6,
+      "confiance": "moyenne"
+    },
+    "matching": [
+      {
+        "client": "D",
+        "opp": 76,
+        "fit": 87,
+        "raisons": [
+          "Même positionnement : gourmand et audace",
+          "Cible en partie commune : 25-40 ans",
+          "Le snacking est sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      },
+      {
+        "client": "A",
+        "opp": 73,
+        "fit": 77,
+        "raisons": [
+          "Même positionnement : audace et premium",
+          "Même cible : 25-40 ans et CSP+",
+          "Catégorie différente (boissons) : une déclinaison à imaginer",
+          "La France fait partie de ses marchés actifs"
+        ]
+      }
+    ]
+  },
+  "matcha-sale": {
+    "id": "matcha-sale",
+    "nom": "Matcha salé",
+    "secteur": "food",
+    "rubrique": "proposer",
+    "quoi": "Le matcha passe au salé, porté par les snacks : une croissance lente mais continue.",
+    "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+    "photo": "photos/dew-leaf.jpg",
+    "pos": "50% 45%",
+    "phrase": "Croissance lente mais continue sur 36 mois, portée par les snacks salés.",
+    "notes": "végétal, umami, amer doux",
+    "origine": "Japon",
+    "cible": "France",
+    "stade": "Émergence",
+    "tds": {
+      "score": 72,
+      "lecture": "Tendance émergente",
+      "criteres": [
+        ["Persistance dans le temps", 72],
+        ["Régularité de croissance", 74],
+        ["Diversité des sources", 83],
+        ["Diffusion géographique et catégorielle", 60],
+        ["Adoption précoce crédible", 64]
+      ],
+      "penalite": 0
+    },
+    "confiance": {
+      "score": 82,
+      "details": [
+        "5 types de sources sur 8",
+        "36 mois d’historique",
+        "mise à jour il y a 5 jours",
+        "60 % des signaux sur le marché visé",
+        "7 cas comparables"
+      ]
+    },
+    "signaux": 81,
+    "sources": [
+      {
+        "texte": "Chips au matcha et sel marin en édition limitée",
+        "type": "Lancements produits",
+        "marche": "Japon",
+        "date": "date simulée"
+      },
+      {
+        "texte": "Trois stands snacking avec une référence matcha salé",
+        "type": "Salons professionnels",
+        "marche": "France",
+        "date": "date simulée"
+      }
+    ],
+    "fenetre": {
+      "min": 14,
+      "max": 22,
+      "cas": 7,
+      "confiance": "moyenne"
+    },
+    "matching": [
+      {
+        "client": "D",
+        "opp": 79,
+        "fit": 94,
+        "raisons": [
+          "Même positionnement : audace et gourmand",
+          "Même cible : 18-25 ans et 25-40 ans",
+          "Le snacking est sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      },
+      {
+        "client": "A",
+        "opp": 74,
+        "fit": 81,
+        "raisons": [
+          "Même positionnement : audace et naturel",
+          "Cible en partie commune : 25-40 ans",
+          "Les boissons sont sa catégorie principale",
+          "La France fait partie de ses marchés actifs"
+        ]
+      }
+    ]
+  }
+}
