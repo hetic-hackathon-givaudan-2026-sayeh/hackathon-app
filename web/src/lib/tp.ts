@@ -1,0 +1,198 @@
+// État du commercial (configuration, cycle, rendez-vous, connexion) et règles de calcul.
+// Tout reste dans le navigateur : rien n'est envoyé.
+import { useSyncExternalStore } from 'react';
+import {
+  CLIENTS,
+  RYTHMES,
+  TENDANCES,
+  type Client,
+  type Rythme,
+  type Secteur,
+  type Tendance,
+  type Verdict,
+} from '../donnees/base';
+
+export type Config = {
+  prenom: string;
+  fonction: string;
+  domaines: Secteur[];
+  continents: string[];
+  marches: string[];
+  clients: string[];
+  importes: Client[];
+  rythme: Rythme;
+};
+
+export type RendezVous = {
+  t: string;
+  client: string;
+  declare: string;
+  prevu: string | null;
+  marge: string;
+  verdict: Verdict;
+  cycle: number;
+};
+
+const EVT = 'tp-change';
+let version = 0;
+const signaler = () => {
+  version++;
+  window.dispatchEvent(new Event(EVT));
+};
+
+function lire<T>(cle: string, defaut: T): T {
+  try {
+    const v = localStorage.getItem(cle);
+    return v ? (JSON.parse(v) as T) : defaut;
+  } catch {
+    return defaut;
+  }
+}
+function ecrire(cle: string, v: unknown) {
+  try {
+    localStorage.setItem(cle, JSON.stringify(v));
+  } catch {
+    /* stockage indisponible : la démo continue sans mémoire */
+  }
+  signaler();
+}
+
+export const config = () => lire<Config | null>('tp-config', null);
+export const enregistrerConfig = (c: Config) => ecrire('tp-config', c);
+export const cycle = () => lire('tp-cycle', 9);
+export const reglerCycle = (n: number) =>
+  ecrire('tp-cycle', Math.max(3, Math.min(24, n)));
+export const rendezVous = () => lire<RendezVous[]>('tp-rdv', []);
+export const ecrireRendezVous = (l: RendezVous[]) => ecrire('tp-rdv', l);
+
+function session(action: (s: Storage) => void) {
+  try {
+    action(sessionStorage);
+  } catch {
+    /* idem */
+  }
+  signaler();
+}
+export const connecte = () => {
+  try {
+    return sessionStorage.getItem('tp-connecte') === 'oui';
+  } catch {
+    return false;
+  }
+};
+export const connecter = () => session((s) => s.setItem('tp-connecte', 'oui'));
+export const deconnecter = () => session((s) => s.removeItem('tp-connecte'));
+
+export function reinitialiser() {
+  try {
+    for (const cle of ['tp-config', 'tp-rdv', 'tp-cycle', 'tp-lu'])
+      localStorage.removeItem(cle);
+  } catch {
+    /* idem */
+  }
+  deconnecter();
+}
+
+export const marquerLu = () => {
+  try {
+    if (localStorage.getItem('tp-lu') === 'oui') return;
+    localStorage.setItem('tp-lu', 'oui');
+  } catch {
+    return;
+  }
+  signaler();
+};
+export const avancement = () => ({
+  config: !!config(),
+  lu: litBrut('tp-lu') === 'oui',
+  rdv: rendezVous().length > 0,
+});
+function litBrut(cle: string) {
+  try {
+    return localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
+// Redessine le composant quand l'état change (dans cet onglet ou un autre).
+export function useTP() {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener(EVT, cb);
+      window.addEventListener('storage', cb);
+      return () => {
+        window.removeEventListener(EVT, cb);
+        window.removeEventListener('storage', cb);
+      };
+    },
+    () => version,
+  );
+}
+
+// ---------- Calculs ----------
+export type Fenetre = Tendance['fenetre'] & {
+  cycle: number;
+  margeMin: number;
+  margeMax: number;
+  verdict: Verdict;
+};
+// Même règle que la v3 : marge = délai estimé − cycle ; verdict sur la marge centrale.
+export function fenetre(t: Tendance): Fenetre {
+  const c = cycle();
+  const { min, max } = t.fenetre;
+  const centre = (min + max) / 2 - c;
+  let verdict: Verdict = 'trop_tard';
+  if (centre > 6) verdict = 'go';
+  else if (centre >= 1) verdict = 'urgence';
+  return {
+    ...t.fenetre,
+    cycle: c,
+    margeMin: min - c,
+    margeMax: max - c,
+    verdict,
+  };
+}
+
+export function signe(v: number) {
+  if (v > 0) return `+${v}`;
+  if (v < 0) return `−${Math.abs(v)}`;
+  return '0';
+}
+export const fmtMarge = (f: Fenetre) =>
+  `${signe(f.margeMin)} à ${signe(f.margeMax)} mois`;
+
+// Clients du portefeuille rapprochés d'une tendance. Sans configuration : les trois clients Fragrance.
+export function clientsConcernes(t: Tendance) {
+  const c = config();
+  const portefeuille = c ? c.clients : ['E', 'G', 'H'];
+  return t.matching.filter((m) => portefeuille.includes(m.client));
+}
+export const clientsImportes = () => config()?.importes ?? [];
+export const client = (id: string): Client =>
+  CLIENTS.find((c) => c.id === id) ??
+  clientsImportes().find((c) => c.id === id) ?? {
+    id,
+    nom: id,
+    type: '',
+    secteur: '',
+    marches: [],
+  };
+
+export const rythmeCourant = (): Rythme => {
+  const c = config();
+  return c && RYTHMES[c.rythme] ? c.rythme : 'quinzaine';
+};
+
+export const toutes = () => Object.values(TENDANCES);
+
+// « 1 décembre » devient « 1er décembre ».
+export const fmtDate = (d: Date) =>
+  d
+    .toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+    .replace(/^1 /, '1er ');
+export const aujourdhui = () => fmtDate(new Date());
