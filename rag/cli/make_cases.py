@@ -1,5 +1,11 @@
-"""Génère data/cases.csv : 30 cas FICTIFS de démarrage (15 durables, 15 buzz, dont cas limites).
-À REMPLACER / faire valider par Product-Insights avec de vraies tendances passées."""
+"""Génère data/cases_synthetiques.csv : 30 cas FICTIFS (15 durables, 15 buzz, dont cas limites).
+
+Outil de démarrage, utile pour tester le pipeline. Il n'écrit PAS dans data/cases.csv,
+qui contient le jeu de référence réel utilisé par cli.evaluate et les tests.
+
+    python -m cli.make_cases
+    python -m cli.evaluate data/cases_synthetiques.csv
+"""
 import numpy as np, pandas as pd
 
 rng = np.random.default_rng(42)
@@ -23,5 +29,6 @@ rows[18][1:6] = [55, 80, 50, 40, 22]; rows[18][6] = 0.4
 rows[25][1:6] = [62, 75, 60, 50, 35]; rows[25][6] = 0.7
 
 df = pd.DataFrame(rows, columns=["trend", *cols, "viral_spike", "fit", "timing", "label"])
-df.to_csv("data/cases.csv", index=False)
-print(df.label.value_counts().to_dict(), "->", "data/cases.csv")
+OUT = "data/cases_synthetiques.csv"
+df.to_csv(OUT, index=False)
+print(df.label.value_counts().to_dict(), "->", OUT)
