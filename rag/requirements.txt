@@ -1,0 +1,10 @@
+fastapi==0.115.0
+uvicorn==0.30.6
+ollama==0.3.3
+chromadb==0.5.7
+pydantic==2.9.2
+# Scoring et évaluation (cli.evaluate)
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+matplotlib==3.10.7
