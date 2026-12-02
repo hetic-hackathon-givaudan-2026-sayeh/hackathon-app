@@ -418,6 +418,39 @@ type ContenuMail = {
   opportunite: { client: string; score: number; raisons: string[] } | null;
   bonus: { titre: string; texte: string } | null;
   lien: string;
+  // Tout ce que l'écran montre, pour que le mail ressemble à l'édition (gabarit de l'API)
+  riche: {
+    theme: Secteur;
+    periode: string;
+    cible: string;
+    scores: {
+      durabilite: number;
+      fit: number | null;
+      opportunite: number | null;
+      confiance: number;
+    };
+    guide: { nom: string; symbole: string; texte: string };
+    temps: {
+      verdict: Verdict;
+      statut: string;
+      min: number;
+      max: number;
+      cycle: number;
+      echelle: number;
+      cas: number;
+      confiance: string;
+      marge: string;
+      phrase: string;
+    };
+    client: {
+      nom: string;
+      type: string;
+      pourquoi: string;
+      action: string;
+      autres: string[];
+    } | null;
+    bonus: { secteurs: string; lien: string };
+  };
 };
 
 function EnvoiMail({
@@ -583,6 +616,57 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       m && cl ? { client: cl.nom, score: m.opp, raisons: m.raisons } : null,
     bonus: { titre: E.bonusTitre.join(' '), texte: E.bonusTexte },
     lien: `${location.origin}/tendance?t=${t.id}`,
+    riche: {
+      theme: d,
+      periode: periode[0],
+      cible: t.cible,
+      scores: {
+        durabilite: t.tds.score,
+        fit: m ? m.fit : null,
+        opportunite: m ? m.opp : null,
+        confiance: t.confiance.score,
+      },
+      guide: {
+        nom: E.guide[0],
+        symbole: E.guide[1],
+        texte:
+          m && cl
+            ? CONSEIL[f.verdict](cl.nom)
+            : 'Aucun client de votre portefeuille pour cette tendance : le timing reste à surveiller.',
+      },
+      temps: {
+        verdict: f.verdict,
+        statut: STATUT[f.verdict],
+        min: f.min,
+        max: f.max,
+        cycle: f.cycle,
+        echelle,
+        cas: f.cas,
+        confiance: f.confiance,
+        marge,
+        phrase: VERDICTS[f.verdict].phrase,
+      },
+      client:
+        m && cl
+          ? {
+              nom: cl.nom,
+              type: cl.type,
+              pourquoi:
+                m.raisons
+                  .slice(0, 3)
+                  .map((r, i) =>
+                    i ? r.charAt(0).toLowerCase() + r.slice(1) : r,
+                  )
+                  .join(' ; ') + '.',
+              action: `Action proposée : lancer le brief et présenter la piste à ${cl.nom} ${periode[1]}${f.verdict === 'urgence' ? ', tant que la marge le permet' : ''}.`,
+              autres,
+            }
+          : null,
+      bonus: {
+        secteurs: E.bonusSecteurs,
+        lien: `${location.origin}/tendance?t=${b.id}`,
+      },
+    },
   };
   const Objet = E.objet;
 
