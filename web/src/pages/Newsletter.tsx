@@ -362,10 +362,35 @@ const PERIODE: Record<Rythme, [string, string]> = {
   quinzaine: ['de la quinzaine', 'cette quinzaine'],
   mois: ['du mois', 'ce mois-ci'],
 };
-const ACCROCHE: Record<Verdict, string> = {
-  urgence: 'à proposer maintenant',
-  go: 'le temps de bien faire',
-  trop_tard: 'trop tard pour ce cycle',
+// Objets validés par le PM : la version « opportunité client » passe en priorité,
+// avec le même client et la même tendance que dans le mail. Sans client, on garde le prénom.
+const PREPARER: Record<Rythme, string> = {
+  hebdo: 'la semaine',
+  quinzaine: 'la quinzaine',
+  mois: 'le mois',
+};
+const OBJETS: Record<
+  Secteur,
+  {
+    client: (client: string, tendance: string, quand: string) => string;
+    seul: (salut: string, rythme: Rythme) => string;
+  }
+> = {
+  food: {
+    client: (c, t, quand) => `🍋 ${c} × ${t} : une piste à explorer ${quand}`,
+    seul: (s, r) =>
+      `🍋 ${s}otre sélection Food & Beverage pour préparer ${PREPARER[r]}`,
+  },
+  fragrance: {
+    client: (c, t) => `🌸 ${c} × ${t} : votre prochain sujet de conversation`,
+    seul: (s, r) =>
+      `🌸 ${s}otre sélection Fragrance pour préparer ${PREPARER[r]}`,
+  },
+  beauty: {
+    client: (c, t) => `✨ ${c} × ${t} : une tendance Beauty à explorer`,
+    seul: (s) =>
+      `✨ ${s}otre briefing Beauty : tendances, clients et prochaines actions`,
+  },
 };
 
 const nb = (v: number) => (v < 0 ? `−${Math.abs(v)}` : `${v}`);
@@ -418,6 +443,39 @@ type ContenuMail = {
   opportunite: { client: string; score: number; raisons: string[] } | null;
   bonus: { titre: string; texte: string } | null;
   lien: string;
+  // Tout ce que l'écran montre, pour que le mail ressemble à l'édition (gabarit de l'API)
+  riche: {
+    theme: Secteur;
+    periode: string;
+    cible: string;
+    scores: {
+      durabilite: number;
+      fit: number | null;
+      opportunite: number | null;
+      confiance: number;
+    };
+    guide: { nom: string; symbole: string; texte: string };
+    temps: {
+      verdict: Verdict;
+      statut: string;
+      min: number;
+      max: number;
+      cycle: number;
+      echelle: number;
+      cas: number;
+      confiance: string;
+      marge: string;
+      phrase: string;
+    };
+    client: {
+      nom: string;
+      type: string;
+      pourquoi: string;
+      action: string;
+      autres: string[];
+    } | null;
+    bonus: { secteurs: string; lien: string };
+  };
 };
 
 function EnvoiMail({
@@ -559,7 +617,9 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   const echelle = Math.ceil((Math.max(f.max, f.cycle) + 2) / 6) * 6;
   const pc = (v: number) => `${((v / echelle) * 100).toFixed(1)}%`;
 
-  const objet = `${SECTEURS[d]} · ${t.nom}, ${ACCROCHE[f.verdict]}`;
+  const objet = cl
+    ? OBJETS[d].client(cl.nom, t.nom, periode[1])
+    : OBJETS[d].seul(prenom ? `${prenom}, v` : 'V', rythme);
   const preentete =
     m && cl
       ? `La tendance ${periode[0]}, et une opportunité à ${m.opp}/100 pour ${cl.nom}`
@@ -583,6 +643,57 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       m && cl ? { client: cl.nom, score: m.opp, raisons: m.raisons } : null,
     bonus: { titre: E.bonusTitre.join(' '), texte: E.bonusTexte },
     lien: `${location.origin}/tendance?t=${t.id}`,
+    riche: {
+      theme: d,
+      periode: periode[0],
+      cible: t.cible,
+      scores: {
+        durabilite: t.tds.score,
+        fit: m ? m.fit : null,
+        opportunite: m ? m.opp : null,
+        confiance: t.confiance.score,
+      },
+      guide: {
+        nom: E.guide[0],
+        symbole: E.guide[1],
+        texte:
+          m && cl
+            ? CONSEIL[f.verdict](cl.nom)
+            : 'Aucun client de votre portefeuille pour cette tendance : le timing reste à surveiller.',
+      },
+      temps: {
+        verdict: f.verdict,
+        statut: STATUT[f.verdict],
+        min: f.min,
+        max: f.max,
+        cycle: f.cycle,
+        echelle,
+        cas: f.cas,
+        confiance: f.confiance,
+        marge,
+        phrase: VERDICTS[f.verdict].phrase,
+      },
+      client:
+        m && cl
+          ? {
+              nom: cl.nom,
+              type: cl.type,
+              pourquoi:
+                m.raisons
+                  .slice(0, 3)
+                  .map((r, i) =>
+                    i ? r.charAt(0).toLowerCase() + r.slice(1) : r,
+                  )
+                  .join(' ; ') + '.',
+              action: `Action proposée : lancer le brief et présenter la piste à ${cl.nom} ${periode[1]}${f.verdict === 'urgence' ? ', tant que la marge le permet' : ''}.`,
+              autres,
+            }
+          : null,
+      bonus: {
+        secteurs: E.bonusSecteurs,
+        lien: `${location.origin}/tendance?t=${b.id}`,
+      },
+    },
   };
   const Objet = E.objet;
 
