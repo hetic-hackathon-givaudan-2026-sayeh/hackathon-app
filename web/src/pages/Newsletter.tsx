@@ -40,15 +40,33 @@ function Courbe({ points }: { points: number[] }) {
   const w = 220;
   const h = 64;
   const xy = points.map(
-    (v, i) => [(i / (points.length - 1)) * w, h - 4 - (v / 100) * (h - 12)] as const,
+    (v, i) =>
+      [(i / (points.length - 1)) * w, h - 4 - (v / 100) * (h - 12)] as const,
   );
   const ligne = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const [lx, ly] = xy[xy.length - 1];
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="courbe" aria-hidden="true">
-      <polygon points={`0,${h} ${ligne} ${w},${h}`} fill="var(--accent)" opacity=".1" />
-      <polyline points={ligne} fill="none" stroke="#f3f1ea" strokeWidth="1.2" strokeDasharray="3 2" />
-      <line x1={lx} y1={ly} x2={lx} y2={h} stroke="var(--accent)" strokeWidth="1" />
+      <polygon
+        points={`0,${h} ${ligne} ${w},${h}`}
+        fill="var(--accent)"
+        opacity=".1"
+      />
+      <polyline
+        points={ligne}
+        fill="none"
+        stroke="#f3f1ea"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+      />
+      <line
+        x1={lx}
+        y1={ly}
+        x2={lx}
+        y2={h}
+        stroke="var(--accent)"
+        strokeWidth="1"
+      />
       <rect x={lx - 3} y={ly - 3} width="6" height="6" fill="#fff" />
     </svg>
   );
@@ -156,10 +174,19 @@ function Metrique({
     <div className="metrique verre">
       <div className="haut">
         <span className="nom">{nom}</span>
-        <span className="fleche" aria-hidden="true">↗</span>
+        <span className="fleche" aria-hidden="true">
+          ↗
+        </span>
       </div>
       <div className="valeur">
-        {v === null ? '—' : <>{v}<small>%</small></>}
+        {v === null ? (
+          '—'
+        ) : (
+          <>
+            {v}
+            <small>%</small>
+          </>
+        )}
       </div>
       <div className="jauge" style={{ '--v': `${v || 0}%` } as CSSProperties}>
         <span />
@@ -529,7 +556,12 @@ export default function Newsletter({ d: param }: { d: string | null }) {
               ['5%', '93%'],
               ['30%', '96%'],
             ].map(([top, left]) => (
-              <span key={top + left} className="croix" style={{ top, left }} aria-hidden="true" />
+              <span
+                key={top + left}
+                className="croix"
+                style={{ top, left }}
+                aria-hidden="true"
+              />
             ))}
             <div className="cadre-photo">
               <img src={PHOTOS[d].src} alt={`${t.nom}, photographie`} />
@@ -578,16 +610,32 @@ export default function Newsletter({ d: param }: { d: string | null }) {
               <span>01</span>Scores
             </div>
             <div className="scores">
-              <Metrique nom="Durabilité" v={t.tds.score} note="Solidité de la tendance" />
+              <Metrique
+                nom="Durabilité"
+                v={t.tds.score}
+                note="Solidité de la tendance"
+              />
               <Metrique
                 nom="Client Fit"
                 v={m ? m.fit : null}
-                note={m && cl ? `Adéquation à ${cl.nom}` : 'Aucun client concerné'}
+                note={
+                  m && cl ? `Adéquation à ${cl.nom}` : 'Aucun client concerné'
+                }
               />
-              <Metrique nom="Opportunité" v={m ? m.opp : null} note="Potentiel à explorer" />
-              <Metrique nom="Confiance" v={t.confiance.score} note="Solidité des preuves" />
+              <Metrique
+                nom="Opportunité"
+                v={m ? m.opp : null}
+                note="Potentiel à explorer"
+              />
+              <Metrique
+                nom="Confiance"
+                v={t.confiance.score}
+                note="Solidité des preuves"
+              />
             </div>
-            <p className="legende">Indices sur 100, pas des probabilités de succès.</p>
+            <p className="legende">
+              Indices sur 100, pas des probabilités de succès.
+            </p>
             <div className="guide">
               <span className="symbole" aria-hidden="true">
                 {E.guide[1]}
@@ -606,7 +654,9 @@ export default function Newsletter({ d: param }: { d: string | null }) {
             <div className="temps verre">
               <div className="haut">
                 <span className="petit">Fenêtre contre cycle</span>
-                <span className={`statut ${f.verdict}`}>{STATUT[f.verdict]}</span>
+                <span className={`statut ${f.verdict}`}>
+                  {STATUT[f.verdict]}
+                </span>
               </div>
               <div className="nombres">
                 <span>
@@ -644,8 +694,8 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                 <span>{echelle} mois</span>
               </div>
               <p className="note-temps">
-                <b>Marge de {marge} mois.</b> {VERDICTS[f.verdict].phrase}. Estimation
-                d'après {f.cas} cas comparables.
+                <b>Marge de {marge} mois.</b> {VERDICTS[f.verdict].phrase}.
+                Estimation d'après {f.cas} cas comparables.
               </p>
             </div>
 
@@ -675,14 +725,19 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                 </ul>
                 <p className="action">
                   Lancer le brief et présenter la piste à {cl.nom} {periode[1]}
-                  {f.verdict === 'urgence' ? ', tant que la marge le permet' : ''}.
+                  {f.verdict === 'urgence'
+                    ? ', tant que la marge le permet'
+                    : ''}
+                  .
                 </p>
                 <Lien className="cta" href={`/tendance?t=${t.id}#clients`}>
                   Voir les preuves et préparer le rendez-vous
                   <span aria-hidden="true">↗</span>
                 </Lien>
                 {autres.length > 0 && (
-                  <div className="autres">Aussi concernés : {autres.join(', ')}</div>
+                  <div className="autres">
+                    Aussi concernés : {autres.join(', ')}
+                  </div>
                 )}
               </div>
             ) : (

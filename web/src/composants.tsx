@@ -36,7 +36,11 @@ export function LogoPulse({ taille = 40 }: { taille?: number }) {
   return (
     <span
       className="logo-pulse"
-      style={{ width: taille, height: taille, borderRadius: Math.round(taille / 3) }}
+      style={{
+        width: taille,
+        height: taille,
+        borderRadius: Math.round(taille / 3),
+      }}
     >
       <svg
         width={Math.round(taille * 0.7)}

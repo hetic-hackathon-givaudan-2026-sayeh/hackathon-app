@@ -33,7 +33,11 @@ export default function PriseEnMain() {
     <div className="accueil">
       <div className="aura aura-pulse accueil-fond" aria-hidden="true" />
       <header className="accueil-haut">
-        <Lien className="marque" href="/" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Lien
+          className="marque"
+          href="/"
+          style={{ color: 'inherit', textDecoration: 'none' }}
+        >
           <LogoPulse taille={36} />
           TrendPulse
         </Lien>
