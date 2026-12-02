@@ -402,6 +402,128 @@ function Metrique({
   );
 }
 
+// ---------- Envoi réel par e-mail (API /api/newsletter/inscription, via Brevo) ----------
+type ContenuMail = {
+  objet: string;
+  preentete: string;
+  domaine: string;
+  tendance: {
+    nom: string;
+    quoi: string;
+    score: number;
+    lecture: string;
+    fenetre: string;
+    verdict: string;
+  };
+  opportunite: { client: string; score: number; raisons: string[] } | null;
+  bonus: { titre: string; texte: string } | null;
+  lien: string;
+};
+
+function EnvoiMail({
+  contenu,
+  prenom,
+  rythme,
+}: {
+  contenu: ContenuMail;
+  prenom: string;
+  rythme: Rythme;
+}) {
+  const [email, setEmail] = useState('');
+  const [accord, setAccord] = useState(false);
+  const [etat, setEtat] = useState<
+    | { t: 'repos' }
+    | { t: 'envoi' }
+    | { t: 'ok'; a: string }
+    | { t: 'erreur'; msg: string }
+  >({ t: 'repos' });
+
+  async function envoyer(e: React.FormEvent) {
+    e.preventDefault();
+    setEtat({ t: 'envoi' });
+    try {
+      const r = await fetch('/api/newsletter/inscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          prenom,
+          rythme,
+          contenu,
+          consentement: accord,
+        }),
+        // l'API peut se réveiller (hébergement gratuit) : jusqu'à une minute
+        signal: AbortSignal.timeout(90_000),
+      });
+      const corps = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) throw new Error(corps.error ?? `Erreur ${r.status}`);
+      setEtat({ t: 'ok', a: email });
+    } catch (err) {
+      setEtat({
+        t: 'erreur',
+        msg:
+          err instanceof Error && err.name === 'TimeoutError'
+            ? 'Le serveur ne répond pas, réessayez dans une minute.'
+            : (err as Error).message,
+      });
+    }
+  }
+
+  return (
+    <form className="nlx-envoi" onSubmit={envoyer}>
+      <div className="titre">Recevoir ce briefing par e-mail</div>
+      <p className="aide">
+        Envoi réel, tout de suite, puis selon votre rythme (
+        {RYTHMES[rythme].label.toLowerCase()}). Pensez à regarder vos
+        indésirables.
+      </p>
+      <div className="ligne">
+        <label htmlFor="nl-email" className="lbl">
+          Adresse e-mail
+        </label>
+        <input
+          id="nl-email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="vous@entreprise.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button type="submit" disabled={etat.t === 'envoi' || !accord}>
+          {etat.t === 'envoi' ? 'Envoi…' : 'Recevoir'}
+        </button>
+      </div>
+      <label className="accord" htmlFor="nl-accord">
+        <input
+          id="nl-accord"
+          type="checkbox"
+          checked={accord}
+          onChange={(e) => setAccord(e.target.checked)}
+        />
+        J'accepte de recevoir ce briefing. Désinscription en un clic dans chaque
+        e-mail.
+      </label>
+      {etat.t === 'envoi' && (
+        <p className="etat">
+          Envoi en cours. Si le serveur dormait (hébergement gratuit), il se
+          réveille : environ une minute.
+        </p>
+      )}
+      {etat.t === 'ok' && (
+        <p className="etat ok" role="status">
+          Briefing envoyé à {etat.a}.
+        </p>
+      )}
+      {etat.t === 'erreur' && (
+        <p className="etat erreur" role="alert">
+          Envoi impossible : {etat.msg}
+        </p>
+      )}
+    </form>
+  );
+}
+
 const estSecteur = (d: string | null): d is Secteur => !!d && d in EDITIONS;
 
 export default function Newsletter({ d: param }: { d: string | null }) {
@@ -445,6 +567,23 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   useBody('nlx-page', `${objet} · TrendPulse (maquette de test)`);
 
   const autres = matches.slice(1).map((x) => client(x.client).nom);
+  const contenuMail: ContenuMail = {
+    objet,
+    preentete,
+    domaine: SECTEURS[d],
+    tendance: {
+      nom: t.nom,
+      quoi: t.quoi,
+      score: t.tds.score,
+      lecture: t.tds.lecture,
+      fenetre: `Arrivée en ${t.cible} dans ${f.min} à ${f.max} mois`,
+      verdict: VERDICTS[f.verdict].label,
+    },
+    opportunite:
+      m && cl ? { client: cl.nom, score: m.opp, raisons: m.raisons } : null,
+    bonus: { titre: E.bonusTitre.join(' '), texte: E.bonusTexte },
+    lien: `${location.origin}/tendance?t=${t.id}`,
+  };
   const Objet = E.objet;
 
   return (
@@ -485,6 +624,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
           <span id="preentete">{preentete}</span>
         </span>
       </div>
+      <EnvoiMail contenu={contenuMail} prenom={prenom} rythme={rythme} />
       <main id="app">
         <article className={`nlx theme-${d}`}>
           <header className="nlx-tete">
