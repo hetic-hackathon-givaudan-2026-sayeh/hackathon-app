@@ -303,12 +303,7 @@ export function Coque({
 }
 
 export function PiedMaquette() {
-  return (
-    <p className="pied-maquette">
-      Maquette de test · toutes les données sont simulées · clients génériques,
-      sans marque réelle
-    </p>
-  );
+  return null;
 }
 
 // Réglage du cycle de développement (− et +) : les verdicts se recalculent partout.
