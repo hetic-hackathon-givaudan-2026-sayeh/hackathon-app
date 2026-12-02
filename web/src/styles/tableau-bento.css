@@ -1,0 +1,962 @@
+/* Tableau de bord en bento · 1er décembre 2026. Chargé après da.css, par tableau.html, radar.html
+   (Live Trend Radar) et portefeuille.html (Mon portefeuille), qui partagent le verre et le fond.
+   Reprend les jetons et les composants de la v3 (skill trendpulse-da) : photo teintée, verdicts,
+   scores, réglage du cycle. Mise en page validée par Gianni : variante « mosaïque ».
+   Version « liquid glass » : tuiles de verre translucide (flou, saturation, liseré lumineux, reflet
+   qui suit la souris) posées sur un fond flou d'une seule teinte, celle du domaine du commercial
+   (variables --t-* des thèmes de da.css, posées sur <body> par tableau.html). */
+
+/* ---------- Page ---------- */
+@media (min-width: 861px) {
+  .page-verre .topbar {
+    padding: 14px 36px 0;
+  }
+  .contenu.tb {
+    max-width: 1240px;
+    padding: 10px 36px 40px;
+  }
+}
+/* La colonne de la page ne dépasse jamais l'écran : les filtres trop larges défilent dans leur barre. */
+.contenu.tb {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Fond flou d'une seule teinte : ce que le verre laisse voir */
+.page-verre .main::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      34% 42% at 24% 34%,
+      color-mix(in srgb, var(--t-fort, #8f6cf0) 20%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      38% 46% at 82% 74%,
+      var(--t-doux, #e2d8fb) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      30% 36% at 64% 6%,
+      var(--t-fond, #efeaf8) 0%,
+      transparent 70%
+    );
+}
+
+.tb-tete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+.tb-titre {
+  font-size: clamp(26px, 2.5vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.tb-sous-titre {
+  font-size: 15px;
+  color: var(--muted);
+}
+.tb-sous-titre b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.tb-cycle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--r-pill);
+}
+.tb-cycle .reglage b {
+  min-width: 58px;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* ---------- Verre ---------- */
+.tb-verre {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 2px color-mix(in srgb, var(--t-profond, #261a52) 6%, transparent),
+    0 14px 34px color-mix(in srgb, var(--t-profond, #261a52) 9%, transparent);
+}
+/* Liseré lumineux, plus vif en haut à gauche, comme la lumière sur un verre bombé */
+.tb-verre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.25) 35%,
+    rgba(255, 255, 255, 0.08) 62%,
+    rgba(255, 255, 255, 0.6) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* Reflet qui suit la souris (position posée par tableau.html), derrière le texte */
+.tb-verre::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s var(--sortie);
+  background: radial-gradient(
+    260px circle at var(--mx, 30%) var(--my, 0%),
+    rgba(255, 255, 255, 0.55),
+    transparent 65%
+  );
+}
+@media (hover: hover) {
+  .tb-verre:hover::before {
+    opacity: 1;
+  }
+}
+/* Verre teinté : les deux blocs colorés, dans la teinte du domaine */
+.tb-teinte {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--t-clair) 80%, transparent) 0%,
+    color-mix(in srgb, var(--t-doux) 55%, transparent) 100%
+  );
+}
+
+/* ---------- Grille ---------- */
+.tb-grille {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: 'val val val pf' 'sur sur nl rdv';
+}
+.tb-validees {
+  grid-area: val;
+}
+.tb-portefeuille {
+  grid-area: pf;
+}
+.tb-surveiller {
+  grid-area: sur;
+}
+.tb-newsletter {
+  grid-area: nl;
+}
+.tb-rdv {
+  grid-area: rdv;
+}
+
+.tb-case {
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  animation: entree 0.45s var(--sortie) both;
+}
+.tb-portefeuille {
+  animation-delay: 0.05s;
+}
+.tb-surveiller {
+  animation-delay: 0.1s;
+}
+.tb-newsletter {
+  animation-delay: 0.14s;
+}
+.tb-rdv {
+  animation-delay: 0.18s;
+}
+.tb-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tb-entete .kicker {
+  color: var(--ink-2);
+}
+.tb-lien {
+  margin-top: auto;
+  font-size: 13px;
+  align-self: flex-start;
+}
+/* Lien d'un widget vers sa page complète */
+.tb-vers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tb-vers:hover {
+  color: var(--ink);
+}
+.tb-vers svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s var(--sortie);
+}
+.tb-vers:hover svg {
+  transform: translateX(2px);
+}
+
+/* Enveloppe : la tendance était dans la newsletter reçue */
+.tb-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Tendances validées : grande case photo et petites cases ---------- */
+.tb-validees {
+  border-radius: 28px;
+  padding: 12px;
+  gap: 10px;
+}
+.tb-validees .tb-entete {
+  padding: 2px 4px 0;
+}
+.tb-mosaique {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.tb-minis {
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: 1fr;
+}
+
+.tb-vedette {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 340px;
+  border-radius: var(--r-lg);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 18px 40px rgba(12, 12, 13, 0.16);
+  transition: box-shadow 0.25s;
+}
+.tb-vedette .photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.tb-vedette .photo-legende {
+  top: 12px;
+  bottom: auto;
+}
+.tb-vedette:hover {
+  box-shadow: 0 22px 48px rgba(12, 12, 13, 0.22);
+}
+.tb-vedette:hover .photo img {
+  transform: scale(1.04);
+}
+.tb-vedette:active {
+  transform: scale(0.997);
+}
+/* Le texte de la grande case est posé sur une plaque de verre sombre, teintée du domaine */
+.tb-vedette-corps {
+  margin: 12px;
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  display: grid;
+  gap: 8px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--t-profond, #261a52) 56%, transparent) 0%,
+    color-mix(in srgb, var(--t-profond, #261a52) 34%, transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px rgba(12, 12, 13, 0.16);
+}
+.tb-vedette .kicker {
+  color: rgba(255, 255, 255, 0.8);
+}
+.tb-vedette .tb-env {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.tb-etiquettes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tb-nom {
+  font-size: clamp(30px, 2.8vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.tb-faits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 20px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.tb-temps {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.tb-temps .num {
+  font-weight: 500;
+  color: #fff;
+}
+.tb-score {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
+.tb-score .score-big small {
+  color: rgba(255, 255, 255, 0.7);
+}
+.tb-vedette .tb-preuves {
+  color: #fff;
+  background: rgba(91, 75, 219, 0.55);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.tb-mini {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  color: inherit;
+  text-decoration: none;
+  animation: entree 0.45s var(--sortie) both;
+}
+.tb-mini.tb-verre {
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 18px color-mix(in srgb, var(--t-profond, #261a52) 7%, transparent);
+}
+.tb-mini:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.tb-mini:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.tb-mini:nth-child(n + 4) {
+  animation-delay: 0.16s;
+}
+.tb-mini:active {
+  transform: scale(0.99);
+}
+.tb-mini .haut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tb-mini .ident {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.tb-mini .nom,
+.tb-veille .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.tb-mini .secteur,
+.tb-veille .secteur {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tb-note {
+  font-size: 24px;
+  line-height: 1;
+}
+.tb-mini .ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tb-mini .delai {
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.tb-mini .delai .num {
+  font-weight: 500;
+  color: var(--ink);
+}
+.tb-mini .cas {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Mon portefeuille ---------- */
+.tb-resume {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tb-resume .score-md {
+  font-size: 30px;
+}
+.tb-clients {
+  display: grid;
+}
+.tb-client {
+  display: grid;
+  gap: 2px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+}
+.tb-client[hidden] {
+  display: none;
+}
+.tb-client .l1,
+.tb-client .l2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tb-client .nom {
+  font-weight: 500;
+  font-size: 14px;
+}
+.tb-client .tb-opp {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.tb-client .type {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.tb-client .l3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.tb-client .piste {
+  color: var(--ink-2);
+}
+.tb-fait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- À surveiller ---------- */
+.tb-surveiller {
+  gap: 8px;
+}
+.tb-veilles {
+  display: grid;
+  gap: 5px;
+}
+.tb-veille {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  padding: 3px 6px 3px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.tb-veille:hover {
+  background: rgba(255, 255, 255, 0.78);
+}
+.tb-veille:active {
+  transform: scale(0.99);
+}
+.tb-veille .verdict {
+  margin-left: auto;
+}
+.tb-veille .nom {
+  font-size: 14px;
+}
+.tb-veille .secteur b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.tb-preuves {
+  font-size: 12px;
+  color: #3a2fa0;
+}
+
+/* ---------- Votre newsletter ---------- */
+.tb-nl-titre {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.tb-nl-ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+  color: inherit;
+  text-decoration: none;
+}
+.tb-nl-ligne:hover .nom {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.tb-nl-ligne .kicker {
+  font-size: 10px;
+}
+.tb-nl-ligne .nom {
+  font-size: 14px;
+  font-weight: 500;
+}
+.tb-prochain {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Rendez-vous ---------- */
+.tb-rdv .score-big {
+  font-size: 48px;
+}
+.tb-rdv .stat-txt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.tb-rdv .dernier {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- Live Trend Radar (radar.html) ---------- */
+.rd-filtres {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+.rd-segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rd-segment button {
+  border: 0;
+  background: transparent;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.rd-segment button:hover {
+  color: var(--ink);
+}
+.rd-segment button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(12, 12, 13, 0.1);
+}
+.rd-compte {
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.rd-liste {
+  padding: 8px 14px 14px;
+  gap: 0;
+}
+.rd-colonnes,
+.rd-ligne {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr) 128px minmax(0, 1.3fr) 84px minmax(0, 1fr)
+    18px;
+  align-items: center;
+  gap: 16px;
+}
+.rd-colonnes {
+  padding: 10px 10px 6px;
+}
+.rd-colonnes .kicker {
+  font-size: 10px;
+}
+.rd-section {
+  padding: 16px 10px 6px;
+}
+.rd-section .kicker {
+  color: var(--ink-2);
+}
+.rd-ligne {
+  padding: 11px 10px;
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.rd-ligne:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+.rd-ligne:active {
+  transform: scale(0.997);
+}
+.rd-tendance {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rd-tendance .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.rd-tendance .secteur {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-arrivee {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.rd-arrivee b {
+  font-weight: 500;
+}
+.rd-arrivee span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-score {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.rd-croissance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.rd-croissance b {
+  font-weight: 500;
+}
+.rd-fleche {
+  color: var(--faint);
+  display: grid;
+}
+.rd-ligne:hover .rd-fleche {
+  color: var(--ink);
+}
+.rd-vide {
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+}
+
+/* ---------- Mon portefeuille (portefeuille.html) ---------- */
+.pf-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pf-grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.pf-carte {
+  gap: 6px;
+}
+.pf-haut {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pf-haut .h3 {
+  font-size: 19px;
+}
+.pf-type {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pf-marches {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pf-pistes {
+  display: grid;
+  margin-top: 6px;
+}
+.pf-piste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+}
+.pf-piste .gauche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pf-piste .nom {
+  font-weight: 500;
+  font-size: 15px;
+  color: inherit;
+  text-decoration: none;
+}
+.pf-piste .nom:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.pf-scores {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+}
+.pf-scores b {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.pf-scores .kicker {
+  font-size: 10px;
+  margin-left: 4px;
+}
+.pf-action {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.pf-sans {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px 0 2px;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+  margin-top: 6px;
+}
+
+/* ---------- Tablette et téléphone ---------- */
+@media (max-width: 1099px) {
+  .tb-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'val val' 'pf rdv' 'pf nl' 'sur sur';
+  }
+}
+@media (max-width: 900px) {
+  .pf-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .rd-colonnes {
+    display: none;
+  }
+  .rd-compte {
+    margin-left: 0;
+  }
+  .rd-ligne {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'tendance score' 'verdict croissance' 'arrivee arrivee';
+    gap: 8px 12px;
+  }
+  .rd-tendance {
+    grid-area: tendance;
+  }
+  .rd-score {
+    grid-area: score;
+  }
+  .rd-verdict {
+    grid-area: verdict;
+  }
+  .rd-arrivee {
+    grid-area: arrivee;
+  }
+  .rd-croissance {
+    grid-area: croissance;
+  }
+  .rd-fleche {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .tb-tete {
+    align-items: flex-start;
+  }
+  .tb-grille {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'val' 'pf' 'sur' 'nl' 'rdv';
+  }
+  .tb-mosaique {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tb-vedette {
+    min-height: 400px;
+  }
+  .tb-vedette-corps {
+    margin: 10px;
+  }
+  .tb-faits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tb-score {
+    justify-items: start;
+    text-align: left;
+    grid-row: 1;
+  }
+  .tb-minis {
+    grid-auto-rows: auto;
+  }
+  .tb-validees {
+    border-radius: 24px;
+    padding: 12px;
+  }
+}
+
+/* ---------- Sans flou possible, ou transparence réduite à la demande : verre opaque ---------- */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .tb-verre,
+  .tb-mini.tb-verre {
+    background: rgba(255, 255, 255, 0.94);
+  }
+  .tb-teinte {
+    background: var(--t-clair);
+  }
+  .tb-vedette-corps {
+    background: color-mix(in srgb, var(--t-profond, #261a52) 82%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tb-verre,
+  .tb-mini.tb-verre {
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .tb-teinte {
+    background: var(--t-clair);
+  }
+  .tb-vedette-corps {
+    background: color-mix(in srgb, var(--t-profond, #261a52) 86%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.tb-pret .tb-case,
+.tb-pret .tb-mini {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-case,
+  .tb-mini {
+    animation: none;
+  }
+  .tb-vedette .photo img {
+    transition: none;
+  }
+  .tb-verre::before {
+    display: none;
+  }
+}
