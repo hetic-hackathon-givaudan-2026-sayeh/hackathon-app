@@ -13,6 +13,8 @@ export type Riche = {
   theme: 'food' | 'fragrance' | 'beauty';
   periode: string;
   cible: string;
+  courbe: number[];
+  croissance: number | null;
   scores: {
     durabilite: number;
     fit: number | null;
@@ -101,6 +103,13 @@ function lireRiche(brut: unknown): Riche | undefined {
     theme,
     periode: texte(r.periode, 40),
     cible: texte(r.cible, 40),
+    courbe: Array.isArray(r.courbe)
+      ? r.courbe.slice(0, 40).map((v) => nombre(v))
+      : [],
+    croissance:
+      typeof r.croissance === 'number' && Number.isFinite(r.croissance)
+        ? Math.max(-999, Math.min(999, Math.round(r.croissance)))
+        : null,
     scores: {
       durabilite: nombre(sc.durabilite),
       fit: nombreOuNul(sc.fit),
@@ -209,107 +218,104 @@ const COULEUR_VERDICT = {
   trop_tard: '#f08f80',
 };
 
-// Gabarit HTML compatible messageries : tableaux et styles en ligne, sans feuille de style ni script
+// Gabarit HTML compatible messageries : tableaux et styles en ligne, sans feuille de style ni script.
+// Mise en forme épurée : une carte « héros » (courbe + un seul grand chiffre), puis l'essentiel en quelques lignes.
 export function gabarit(c: Contenu, prenom: string, desinscription: string) {
   if (!c.riche) return gabaritSimple(c, prenom, desinscription);
   const e = echapper;
   const r = c.riche;
   const T = THEMES[r.theme];
+  const t = r.temps;
   const lien = /^https:\/\//.test(c.lien) ? c.lien : '';
   const police = 'font-family:Helvetica,Arial,sans-serif';
   const titre = "font-family:Georgia,'Times New Roman',serif";
-  const etiquette = (n: string, txt: string) =>
-    `<tr><td style="padding:32px 32px 12px;${police};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${T.accent}">${n} · ${e(txt)}</td></tr>`;
-  const bouton = (href: string, libelle: string) =>
-    href
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td style="background:${T.accent};border-radius:999px"><a href="${e(href)}" style="display:inline-block;padding:12px 22px;${police};font-size:14px;font-weight:700;color:${T.fond};text-decoration:none">${e(libelle)}</a></td></tr></table>`
-      : '';
-  const carte = (contenu: string) =>
-    `<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${T.carte};border:1px solid rgba(255,255,255,.08);border-radius:16px"><tr><td style="padding:20px">${contenu}</td></tr></table></td></tr>`;
-  const metrique = (nom: string, v: number | null, note: string) =>
-    `<td width="50%" style="padding:6px" valign="top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${T.carte};border:1px solid rgba(255,255,255,.08);border-radius:14px"><tr><td style="padding:16px;${police}">
-      <div style="font-size:12px;color:${T.doux}">${e(nom)}</div>
-      <div style="margin-top:6px"><span style="${titre};font-size:34px;color:${T.accent}">${v === null ? '—' : v}</span><span style="font-size:13px;color:${T.doux}"> /100</span></div>
-      <div style="font-size:12px;color:${T.doux};margin-top:4px">${e(note)}</div>
-      ${v === null ? '' : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px"><tr><td width="${v}%" style="height:4px;background:${T.accent};border-radius:4px"></td><td style="height:4px;background:rgba(255,255,255,.1)"></td></tr></table>`}
-    </td></tr></table></td>`;
+  const nuit = '#07090d';
+  const ligne = 'rgba(255,255,255,.08)';
 
-  const t = r.temps;
-  const pc = (v: number) =>
-    Math.max(0, Math.min(100, Math.round((v / t.echelle) * 100)));
-  const debut = pc(t.min);
-  const longueur = Math.max(2, pc(t.max) - debut);
-  const frise = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr>
-      ${debut ? `<td width="${debut}%" style="height:10px;background:rgba(255,255,255,.08)"></td>` : ''}
-      <td width="${longueur}%" style="height:10px;background:${T.second};border-radius:6px"></td>
-      <td style="height:10px;background:rgba(255,255,255,.08)"></td></tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      ${pc(t.cycle) ? `<td width="${pc(t.cycle)}%" style="font-size:0;line-height:0">&nbsp;</td>` : ''}
-      <td style="${police};font-size:11px;color:${T.texte};padding-top:4px">▲ votre cycle (${t.cycle} mois)</td></tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px"><tr>
-      <td style="${police};font-size:11px;color:${T.doux}">0 mois</td><td align="right" style="${police};font-size:11px;color:${T.doux}">${t.echelle} mois</td></tr></table>`;
-
-  const client = r.client
-    ? carte(`<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="width:44px;height:44px;border-radius:12px;background:${T.accent};color:${T.fond};${titre};font-size:20px;text-align:center">${e(r.client.nom.replace('Client ', '').slice(0, 2))}</td>
-        <td style="padding-left:12px;${police}"><div style="font-size:15px;font-weight:700;color:${T.texte}">${e(r.client.nom)}</div><div style="font-size:12px;color:${T.doux}">${e(r.client.type)} · client fictif</div></td></tr></table>
-      <div style="${titre};font-size:22px;color:${T.texte};margin-top:16px">Une piste pour ${e(r.client.nom)}.</div>
-      <p style="${police};font-size:14px;line-height:1.55;color:${T.doux};margin:10px 0 0"><b style="color:${T.texte}">Pourquoi ce match ?</b> ${e(r.client.pourquoi)}</p>
-      <p style="${police};font-size:14px;line-height:1.55;color:${T.texte};margin:12px 0 0;padding:12px;border-left:3px solid ${T.accent};background:rgba(255,255,255,.04)">${e(r.client.action)}</p>
-      ${bouton(lien, 'Voir les preuves et préparer le rendez-vous →')}
-      ${r.client.autres.length ? `<p style="${police};font-size:12px;color:${T.doux};margin:14px 0 0">Aussi concernés : ${e(r.client.autres.join(', '))}</p>` : ''}`)
-    : carte(
-        `<p style="${police};font-size:14px;color:${T.doux};margin:0">Aucun de vos clients n'est concerné par cette tendance.</p>`,
-      );
-
-  const bonus = c.bonus
-    ? carte(`<div style="${police};font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:${T.doux}">${e(r.bonus.secteurs)}</div>
-      <div style="${titre};font-size:22px;color:${T.texte};margin-top:8px">${e(c.bonus.titre)}</div>
-      <p style="${police};font-size:14px;line-height:1.55;color:${T.doux};margin:10px 0 0"><b style="color:${T.texte}">Piste à explorer :</b> ${e(c.bonus.texte)}</p>
-      ${r.bonus.lien ? `<p style="margin:12px 0 0"><a href="${e(r.bonus.lien)}" style="${police};font-size:14px;color:${T.accent};text-decoration:none;font-weight:700">Explorer cette piste →</a></p>` : ''}`)
+  // Courbe en barres : pas de SVG ni d'image, que Gmail bloque. Les dernières barres sont en couleur.
+  const H = 96;
+  const courbe = r.courbe.length
+    ? `<tr><td style="padding:22px 22px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${r.courbe
+        .map((v, i) => {
+          const haut = Math.max(4, Math.round((v / 100) * H));
+          const recent = i >= r.courbe.length - 4;
+          return `<td valign="bottom" style="height:${H}px;padding:0 2px"><div style="height:${haut}px;background:${recent ? T.accent : 'rgba(255,255,255,.16)'};border-radius:4px 4px 0 0;font-size:0;line-height:0">&nbsp;</div></td>`;
+        })
+        .join('')}</tr></table></td></tr>`
     : '';
 
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${e(c.objet)}</title></head>
+  const chiffre = r.scores.opportunite ?? r.scores.durabilite;
+  const libelleChiffre =
+    r.scores.opportunite !== null && r.client
+      ? `Opportunité pour ${r.client.nom}`
+      : 'Durabilité de la tendance';
+  const croissance =
+    r.croissance === null
+      ? ''
+      : ` · ${r.croissance > 0 ? '+' : ''}${r.croissance} % sur un an`;
+
+  const heros = `<tr><td style="padding:20px 24px 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${nuit}" style="background:${nuit};background-image:linear-gradient(180deg,${nuit} 55%,${T.accent}26 100%);border:1px solid ${ligne};border-bottom:3px solid ${T.accent};border-radius:28px;box-shadow:0 24px 60px -28px ${T.accent}">
+<tr><td style="padding:22px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td style="${police};font-size:13px;color:${T.doux}">${e(c.domaine.replace(' & Beverage', ''))} · ${e(r.cible)}</td>
+  <td align="right"><span style="${police};font-size:12px;font-weight:700;color:${nuit};background:${COULEUR_VERDICT[t.verdict]};border-radius:999px;padding:6px 12px;white-space:nowrap">${e(t.statut)}</span></td>
+</tr></table></td></tr>
+${courbe}
+<tr><td align="center" style="padding:18px 24px 0;${police};font-size:14px;color:${T.doux}">${e(libelleChiffre)}</td></tr>
+<tr><td align="center" style="padding:2px 24px 0;${police};font-size:76px;line-height:1;font-weight:700;letter-spacing:-.02em;color:#ffffff">${chiffre}<span style="font-size:22px;font-weight:400;color:${T.doux}"> /100</span></td></tr>
+<tr><td align="center" style="padding:10px 24px 26px;${police};font-size:13px;color:${T.doux}">${e(c.tendance.nom)}${e(croissance)}</td></tr>
+</table></td></tr>`;
+
+  const mini = (nom: string, v: number | null) =>
+    `<td align="center" width="33%" style="padding:14px 4px;${police}"><div style="font-size:22px;font-weight:700;color:${T.texte}">${v === null ? '—' : v}</div><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${T.doux};margin-top:4px">${e(nom)}</div></td>`;
+
+  const bouton = (href: string, libelle: string) =>
+    href
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td style="background:${T.accent};border-radius:999px"><a href="${e(href)}" style="display:inline-block;padding:13px 24px;${police};font-size:14px;font-weight:700;color:${nuit};text-decoration:none">${e(libelle)}</a></td></tr></table>`
+      : '';
+
+  const client = r.client
+    ? `<tr><td style="padding:28px 32px 0;${titre};font-size:24px;color:${T.texte}">Une piste pour ${e(r.client.nom)}.</td></tr>
+<tr><td style="padding:10px 32px 0;${police};font-size:15px;line-height:1.6;color:${T.doux}">${e(r.client.pourquoi)}</td></tr>
+<tr><td style="padding:0 32px">${bouton(lien, 'Préparer le rendez-vous →')}</td></tr>`
+    : `<tr><td style="padding:28px 32px 0;${police};font-size:15px;line-height:1.6;color:${T.doux}">Aucun client de votre portefeuille n'est concerné : tendance à surveiller.</td></tr>
+<tr><td style="padding:0 32px">${bouton(lien, 'Voir la tendance →')}</td></tr>`;
+
+  const bonus = c.bonus
+    ? `<tr><td style="padding:28px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${ligne}"><tr><td style="padding-top:20px;${police};font-size:14px;line-height:1.6;color:${T.doux}">
+<span style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:${T.accent}">Inspiration · ${e(r.bonus.secteurs)}</span><br>
+<b style="color:${T.texte}">${e(c.bonus.titre)}</b> ${e(c.bonus.texte)}${r.bonus.lien ? ` <a href="${e(r.bonus.lien)}" style="color:${T.accent};text-decoration:none;font-weight:700;white-space:nowrap">Explorer →</a>` : ''}
+</td></tr></table></td></tr>`
+    : '';
+
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${e(c.objet)}</title></head>
 <body style="margin:0;padding:0;background:${T.fond}">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">${e(c.preentete)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${T.fond}" style="background:${T.fond}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
 
 <tr><td style="padding:8px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-  <td style="${police};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${T.doux}">${e(c.domaine)} · ${e(r.cible)}</td>
+  <td style="${police};font-size:14px;letter-spacing:.3em;font-weight:700;color:${T.texte}"><span style="color:${T.accent}">●</span> TRENDPULSE</td>
   <td align="right"><span style="${police};font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:${T.doux};border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;white-space:nowrap">Données simulées</span></td>
 </tr></table></td></tr>
 
-<tr><td style="padding:28px 32px 0;${police};font-size:18px;letter-spacing:.3em;font-weight:700;color:${T.texte}"><span style="color:${T.accent}">●</span> TRENDPULSE</td></tr>
-<tr><td style="padding:24px 32px 0;${police};font-size:15px;color:${T.doux}">${prenom ? `${e(prenom)}, votre` : 'Votre'} briefing ${e(r.periode)}.</td></tr>
-<tr><td style="padding:8px 32px 0;${titre};font-size:46px;line-height:1.05;color:${T.texte}${r.theme === 'fragrance' ? ';font-style:italic' : ''}">${e(c.tendance.nom)}.</td></tr>
-<tr><td style="padding:14px 32px 0;${police};font-size:16px;line-height:1.55;color:${T.doux}">${e(c.tendance.quoi)}</td></tr>
+<tr><td style="padding:28px 32px 0;${police};font-size:15px;color:${T.doux}">${prenom ? `${e(prenom)}, votre` : 'Votre'} briefing ${e(r.periode)}.</td></tr>
+${heros}
 
-${etiquette('01', 'La tendance et ses scores')}
-<tr><td style="padding:0 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-  <tr>${metrique('Durabilité', r.scores.durabilite, 'Solidité de la tendance')}${metrique('Client Fit', r.scores.fit, r.client ? `Adéquation à ${r.client.nom}` : 'Aucun client concerné')}</tr>
-  <tr>${metrique('Opportunité', r.scores.opportunite, 'Potentiel à explorer')}${metrique('Confiance', r.scores.confiance, 'Solidité des preuves')}</tr>
-</table></td></tr>
-<tr><td style="padding:8px 32px 0;${police};font-size:11px;color:${T.doux}">Indices sur 100, pas des probabilités de succès.</td></tr>
-<tr><td style="padding:14px 32px 0;${police};font-size:14px;line-height:1.5;color:${T.texte}"><span style="color:${T.accent}">${e(r.guide.symbole)}</span> <b>${e(r.guide.nom)}</b> — ${e(r.guide.texte)}</td></tr>
+<tr><td style="padding:30px 32px 0;${titre};font-size:38px;line-height:1.1;color:${T.texte}${r.theme === 'fragrance' ? ';font-style:italic' : ''}">${e(c.tendance.nom)}.</td></tr>
+<tr><td style="padding:12px 32px 0;${police};font-size:15px;line-height:1.6;color:${T.doux}">${e(c.tendance.quoi)}</td></tr>
 
-${etiquette('02', 'Est-il encore temps ?')}
-${carte(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td style="${police};font-size:12px;color:${T.doux}">Fenêtre contre cycle</td>
-    <td align="right"><span style="${police};font-size:12px;font-weight:700;color:${T.fond};background:${COULEUR_VERDICT[t.verdict]};border-radius:999px;padding:4px 10px">${e(t.statut)}</span></td></tr></table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>
-    <td style="${police};font-size:12px;color:${T.doux}">Arrivée estimée en ${e(r.cible)}<br><span style="${titre};font-size:24px;color:${T.texte}">${t.min} à ${t.max} mois</span></td>
-    <td align="right" style="${police};font-size:12px;color:${T.doux}">Votre cycle<br><span style="${titre};font-size:24px;color:${T.texte}">${t.cycle} mois</span></td></tr></table>
-  ${frise}
-  <p style="${police};font-size:13px;line-height:1.55;color:${T.doux};margin:14px 0 0">D'après ${t.cas} cas comparables (confiance ${e(t.confiance)}).<br><b style="color:${T.texte}">Marge de ${e(t.marge)} mois.</b> ${e(t.phrase)}.</p>`)}
+<tr><td style="padding:20px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${ligne};border-bottom:1px solid ${ligne}"><tr>
+${mini('Durabilité', r.scores.durabilite)}${mini('Client Fit', r.scores.fit)}${mini('Confiance', r.scores.confiance)}
+</tr></table></td></tr>
 
-${etiquette('03', 'Votre prochain rendez-vous')}
+<tr><td style="padding:18px 32px 0;${police};font-size:14px;line-height:1.6;color:${T.doux}">Arrivée en ${e(r.cible)} dans <b style="color:${T.texte}">${t.min} à ${t.max} mois</b>, pour un cycle de ${t.cycle} mois : marge de ${e(t.marge)} mois. <span style="color:${COULEUR_VERDICT[t.verdict]}">${e(t.phrase)}.</span></td></tr>
+
 ${client}
+${bonus}
 
-${bonus ? `${etiquette('04', "L'inspiration inattendue")}${bonus}` : ''}
-
-<tr><td style="padding:32px 32px 8px;${police};font-size:12px;line-height:1.6;color:${T.doux};border-top:1px solid rgba(255,255,255,.08)">
-Version de démonstration : tendances, clients, scores et fenêtres en partie simulés. Clients génériques, aucune marque réelle.<br>
+<tr><td style="padding:36px 32px 8px;${police};font-size:12px;line-height:1.6;color:${T.doux}">
+Démonstration : tendances, clients et scores en partie simulés, clients génériques. Indices sur 100, pas des probabilités de succès.<br>
 Vous recevez ce briefing parce que vous l'avez demandé sur TrendPulse. <a href="${e(desinscription)}" style="color:${T.doux}">Se désinscrire</a>
 </td></tr>
 </table></td></tr></table></body></html>`;
