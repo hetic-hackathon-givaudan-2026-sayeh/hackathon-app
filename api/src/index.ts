@@ -1,5 +1,6 @@
 import express from 'express';
 import { Pool } from 'pg';
+import { preparerTable, routesNewsletter } from './newsletter.js';
 
 // En dev, lit api/.env ; en production, l'hébergeur fournit les variables
 try {
@@ -10,7 +11,9 @@ try {
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const server = express();
-server.use(express.json());
+server.use(express.json({ limit: '50kb' }));
+// Derrière le proxy de l'hébergeur : req.ip est l'adresse du visiteur, pas celle du proxy
+server.set('trust proxy', true);
 const port = Number(process.env.PORT) || 3000;
 
 // Si Ollama ou le service RAG ne tourne pas (profil ia non lancé), fetch lève une exception :
@@ -286,6 +289,12 @@ server.get('/data-api/*chemin', async (req, res) => {
   }
   res.status(response.status).json(await response.json());
 });
+
+// --- Newsletter par e-mail (voir newsletter.ts) ---
+routesNewsletter(server, pool);
+preparerTable(pool).catch((e: Error) =>
+  console.error('table abonnes non créée :', e.message),
+);
 
 // Sans hôte explicite, Node écoute sur toutes les interfaces
 server.listen(port, () => console.log(`API sur http://localhost:${port}`));
