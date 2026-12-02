@@ -46,6 +46,10 @@ jobs:
           DATABASE_URL: ${{ secrets.DATA_DATABASE_URL }}
           PROJECT_URL: https://github.com/${{ github.repository }}
           MARKETS: FR,US,GB,DE,JP,KR
+          # Google Trends renvoie 429 aux IP de GitHub et chaque essai attend ~2 min 30 :
+          # le calcul dépassait l'heure. La source est marquée indisponible (jamais 0, RG05).
+          # YouTube, Pinterest et TikTok n'ont pas de clé ici : désactivées aussi.
+          ENABLED_SOURCES: wikipedia_pageviews,gdelt,open_food_facts,open_beauty_facts,fragrance_seed,openalex,rss_trade_press,csv_import
           # Pas d'Ollama sur GitHub : les textes passent en gabarit (règle RG15 du data)
           LLM_ENABLED: 'false'
           WEBHOOK_DRY_RUN: 'true'
