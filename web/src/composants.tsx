@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { V3 } from './donnees/base';
+import { etatDonnees } from './donnees/data-api';
 import { Lien } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
@@ -121,18 +122,23 @@ export const ICONES = {
 };
 
 export function ChipLive({ court = true }: { court?: boolean }) {
+  // Scores du modèle data pour une partie des tendances, le reste vient du jeu de démonstration
+  const long =
+    etatDonnees.source === 'data'
+      ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
+      : 'Données simulées (jeu de démonstration)';
+  const brefs =
+    etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
   return (
     <span className="chip-live">
       <span className="pip" />
       {court ? (
         <>
-          <span className="lbl-long">
-            Données simulées (jeu de démonstration)
-          </span>
-          <span className="lbl-court">Données simulées</span>
+          <span className="lbl-long">{long}</span>
+          <span className="lbl-court">{brefs}</span>
         </>
       ) : (
-        'Données simulées (jeu de démonstration)'
+        long
       )}
     </span>
   );

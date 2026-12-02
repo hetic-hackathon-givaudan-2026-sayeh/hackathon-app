@@ -250,5 +250,42 @@ server.get('/api/matches', async (req, res) => {
   res.json(result.rows);
 });
 
+// --- Relais vers l'API TrendPulse de l'équipe data (service trendpulse-data) ---
+// Le front appelle /data-api/... : on ajoute la clé ici, elle n'arrive jamais dans le navigateur.
+// Sans configuration ou si leur API ne répond pas, on renvoie une 503 et le front
+// garde son jeu de démonstration.
+server.get('/data-api/*chemin', async (req, res) => {
+  const { TP_DATA_URL, TP_DATA_KEY } = process.env;
+  if (!TP_DATA_URL || !TP_DATA_KEY) {
+    res.status(503).json({
+      error: 'API data non configurée : TP_DATA_URL et TP_DATA_KEY',
+    });
+    return;
+  }
+
+  const suite = req.originalUrl.replace(/^\/data-api/, '');
+  const response = await appeler(`${TP_DATA_URL}/api${suite}`, {
+    headers: {
+      'X-API-Key': TP_DATA_KEY,
+      // utile tant que l'équipe data passe parfois par un tunnel ngrok
+      'ngrok-skip-browser-warning': '1',
+    },
+    // le service data peut se réveiller (hébergement gratuit) : jusqu'à ~50 s
+    signal: AbortSignal.timeout(60_000),
+  });
+
+  if (!response) {
+    res.status(503).json({ error: 'API data injoignable' });
+    return;
+  }
+  if (!response.headers.get('content-type')?.includes('json')) {
+    res
+      .status(502)
+      .json({ error: `API data : réponse inattendue (${response.status})` });
+    return;
+  }
+  res.status(response.status).json(await response.json());
+});
+
 // Sans hôte explicite, Node écoute sur toutes les interfaces
 server.listen(port, () => console.log(`API sur http://localhost:${port}`));
