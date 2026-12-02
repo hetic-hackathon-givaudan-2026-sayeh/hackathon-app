@@ -29,16 +29,35 @@ export function Fleur({ taille = 25, couleur = '#fff' }) {
 }
 
 export function Logo({ taille = 40 }: { taille?: number }) {
+  return <LogoPulse taille={taille} />;
+}
+
+export function LogoPulse({ taille = 40 }: { taille?: number }) {
   return (
     <span
-      className="logo-tuile"
+      className="logo-pulse"
       style={{
         width: taille,
         height: taille,
         borderRadius: Math.round(taille / 3),
       }}
     >
-      <Fleur taille={Math.round(taille * 0.62)} />
+      <svg
+        width={Math.round(taille * 0.7)}
+        height={Math.round(taille * 0.7)}
+        viewBox="200 200 184 184"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M214 302h36c9 0 14-4 17-10" />
+        <path d="M259 330l55-110" />
+        <path d="M370 302h-36c-9 0-14 4-17 10" />
+        <path d="M285 362l38-76" />
+      </svg>
     </span>
   );
 }
@@ -99,6 +118,11 @@ export const ICONES = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   ),
+  guide: (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...trait}>
+      <path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z" />
+    </svg>
+  ),
   info: (
     <svg width="16" height="16" viewBox="0 0 24 24" {...trait}>
       <circle cx="12" cy="12" r="9" />
@@ -126,7 +150,9 @@ export function ChipLive({ court = true }: { court?: boolean }) {
   const long =
     etatDonnees.source === 'data'
       ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
-      : 'Données simulées (jeu de démonstration)';
+      : etatDonnees.calculees
+        ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
+        : 'Données simulées (jeu de démonstration)';
   const brefs =
     etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
   return (
@@ -267,7 +293,6 @@ export function Coque({
       <div className="main">
         <header className="topbar" id="topbar">
           <span className="kicker">{kicker}</span>
-          <ChipLive />
         </header>
         <main className={classeContenu} id={idContenu}>
           {children}
