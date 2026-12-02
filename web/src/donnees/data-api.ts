@@ -84,7 +84,13 @@ const CRITERES: Record<string, string> = {
 export const etatDonnees = {
   source: 'demo' as 'demo' | 'data',
   reelles: [] as string[],
+  // Tendances notées par le modèle data, y compris celles écartées faute de preuves
+  calculees: 0,
 };
+
+// Preuves suffisantes : confiance d'au moins 70 sur 100 (même seuil que l'écran et le contrat d'API).
+// En dessous, le score du modèle n'écrase pas la fiche : il n'est pas encore assez étayé.
+const CONFIANCE_MIN = 70;
 
 async function lire<T>(chemin: string): Promise<T> {
   const r = await fetch(`/data-api${chemin}`, {
@@ -231,8 +237,14 @@ function appliquer(item: ListItem, d: Detail) {
 export async function chargerDonneesData(): Promise<boolean> {
   try {
     const liste = await lire<ListItem[]>('/trends');
-    const notees = liste.filter(
+    const calculees = liste.filter(
       (i) => i.latest_score && typeof i.latest_score.durability === 'number',
+    );
+    etatDonnees.calculees = calculees.length;
+    const notees = calculees.filter(
+      (i) =>
+        typeof i.latest_score!.confidence === 'number' &&
+        sur100(i.latest_score!.confidence) >= CONFIANCE_MIN,
     );
     const details = await Promise.all(
       notees.map((i) =>

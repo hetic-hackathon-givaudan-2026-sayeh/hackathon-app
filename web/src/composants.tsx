@@ -126,7 +126,9 @@ export function ChipLive({ court = true }: { court?: boolean }) {
   const long =
     etatDonnees.source === 'data'
       ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
-      : 'Données simulées (jeu de démonstration)';
+      : etatDonnees.calculees
+        ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
+        : 'Données simulées (jeu de démonstration)';
   const brefs =
     etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
   return (
