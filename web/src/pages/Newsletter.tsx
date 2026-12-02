@@ -362,10 +362,35 @@ const PERIODE: Record<Rythme, [string, string]> = {
   quinzaine: ['de la quinzaine', 'cette quinzaine'],
   mois: ['du mois', 'ce mois-ci'],
 };
-const ACCROCHE: Record<Verdict, string> = {
-  urgence: 'à proposer maintenant',
-  go: 'le temps de bien faire',
-  trop_tard: 'trop tard pour ce cycle',
+// Objets validés par le PM : la version « opportunité client » passe en priorité,
+// avec le même client et la même tendance que dans le mail. Sans client, on garde le prénom.
+const PREPARER: Record<Rythme, string> = {
+  hebdo: 'la semaine',
+  quinzaine: 'la quinzaine',
+  mois: 'le mois',
+};
+const OBJETS: Record<
+  Secteur,
+  {
+    client: (client: string, tendance: string, quand: string) => string;
+    seul: (salut: string, rythme: Rythme) => string;
+  }
+> = {
+  food: {
+    client: (c, t, quand) => `🍋 ${c} × ${t} : une piste à explorer ${quand}`,
+    seul: (s, r) =>
+      `🍋 ${s}otre sélection Food & Beverage pour préparer ${PREPARER[r]}`,
+  },
+  fragrance: {
+    client: (c, t) => `🌸 ${c} × ${t} : votre prochain sujet de conversation`,
+    seul: (s, r) =>
+      `🌸 ${s}otre sélection Fragrance pour préparer ${PREPARER[r]}`,
+  },
+  beauty: {
+    client: (c, t) => `✨ ${c} × ${t} : une tendance Beauty à explorer`,
+    seul: (s) =>
+      `✨ ${s}otre briefing Beauty : tendances, clients et prochaines actions`,
+  },
 };
 
 const nb = (v: number) => (v < 0 ? `−${Math.abs(v)}` : `${v}`);
@@ -592,7 +617,9 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   const echelle = Math.ceil((Math.max(f.max, f.cycle) + 2) / 6) * 6;
   const pc = (v: number) => `${((v / echelle) * 100).toFixed(1)}%`;
 
-  const objet = `${SECTEURS[d]} · ${t.nom}, ${ACCROCHE[f.verdict]}`;
+  const objet = cl
+    ? OBJETS[d].client(cl.nom, t.nom, periode[1])
+    : OBJETS[d].seul(prenom ? `${prenom}, v` : 'V', rythme);
   const preentete =
     m && cl
       ? `La tendance ${periode[0]}, et une opportunité à ${m.opp}/100 pour ${cl.nom}`
