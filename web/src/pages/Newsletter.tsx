@@ -6,6 +6,7 @@ import {
   RYTHMES,
   SECTEURS,
   TENDANCES,
+  V3,
   VERDICTS,
   type Rythme,
   type Secteur,
@@ -448,6 +449,9 @@ type ContenuMail = {
     theme: Secteur;
     periode: string;
     cible: string;
+    // Courbe de l'intérêt (sur 100, 24 points au plus) et croissance sur un an, pour le visuel du mail
+    courbe: number[];
+    croissance: number | null;
     scores: {
       durabilite: number;
       fit: number | null;
@@ -582,6 +586,26 @@ function EnvoiMail({
   );
 }
 
+// Les deux dernières années ramenées à 24 points (moyenne par paquet), puis sur 100
+function courbeMail(id: string): number[] {
+  const brute = (V3.tendances[id]?.serie ?? []).filter(
+    (v): v is number => typeof v === 'number',
+  );
+  const recente = brute.slice(-104);
+  if (recente.length < 8) return [];
+  const n = Math.min(24, recente.length);
+  const pas = recente.length / n;
+  const points = Array.from({ length: n }, (_, i) => {
+    const paquet = recente.slice(
+      Math.floor(i * pas),
+      Math.floor((i + 1) * pas),
+    );
+    return paquet.reduce((a, v) => a + v, 0) / Math.max(1, paquet.length);
+  });
+  const max = Math.max(...points, 1);
+  return points.map((v) => Math.round((v / max) * 100));
+}
+
 const estSecteur = (d: string | null): d is Secteur => !!d && d in EDITIONS;
 
 export default function Newsletter({ d: param }: { d: string | null }) {
@@ -647,6 +671,8 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       theme: d,
       periode: periode[0],
       cible: t.cible,
+      courbe: courbeMail(t.id),
+      croissance: V3.tendances[t.id]?.croissance ?? null,
       scores: {
         durabilite: t.tds.score,
         fit: m ? m.fit : null,
