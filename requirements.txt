@@ -1,23 +1,33 @@
-# Stack demandee
-fastapi
-uvicorn
-pydantic>=2
-sqlalchemy>=2
-apscheduler
-pytrends
-requests
-pytest
+# TrendPulse - API de l'IA (branche rag)
+# Python 3.12 (image Docker python:3.12-slim)
+# Installation : python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+# Versions figees et testees : 170 tests OK, 4 ignores (tests PostgreSQL sans DATABASE_URL)
 
-# Calcul et calendrier (autorises en phase B et C)
-numpy
-scipy
-statsmodels
-holidays
+# API web
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
 
-# Dependances techniques imposees par la stack (pas de nouvelle technologie)
-# psycopg : pilote PostgreSQL 16 pour SQLAlchemy
-# pandas : requis par pytrends
-# httpx : requis par fastapi.testclient pour les tests
-psycopg[binary]
-pandas
-httpx
+# Base de donnees (PostgreSQL en production, SQLite en test)
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+
+# Collecte des sources et planification hebdomadaire
+requests==2.34.2
+pytrends==4.9.2
+apscheduler==3.11.3
+
+# Calcul du score (statistiques, saisonnalite, calendrier)
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+statsmodels==0.15.0
+holidays==0.110
+
+# Prediction (route /api/predict, sinon 501)
+scikit-learn==1.9.1
+ruptures==1.1.10
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0

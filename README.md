@@ -5,6 +5,12 @@
 Plateforme de détection de tendances pour trois secteurs : food_beverage, fragrance, beauty.
 Projet groupe 20, Givaudan AI Challenge, sujet 3 (HETIC), rôle Data. Le référentiel métier reste les deux PDF de l'équipe (fiche de scoring et champs à collecter). Priorités : maintenabilité et honnêteté des données.
 
+## Démonstration et contribution Data (Mission 1)
+
+- Vidéo de démonstration du Swagger, schéma d'architecture, fonctionnalités et limites : [docs/demo/](docs/demo/README.md)
+- Service RAG, scoring V1/V2 et son évaluation (Mouhamed Sow) : [rag/](rag/README.md)
+- Installation : Python 3.12, `pip install -r requirements.txt` (versions figées), tests : `python -m pytest`
+
 ## Intégration front : tout ce qu'il faut
 
 
