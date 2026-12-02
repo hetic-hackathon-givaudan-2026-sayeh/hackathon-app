@@ -1,11 +1,11 @@
-import { ChipLive, Logo } from '../composants';
+import { LogoPulse } from '../composants';
 import { naviguer, useBody, useFeuilles } from '../lib/router';
 import { connecter } from '../lib/tp';
 import da from '../styles/da.css?inline';
 
 export default function Connexion({ suite }: { suite: string | null }) {
   useFeuilles([da]);
-  useBody('', 'Connexion · TrendPulse (maquette de test)');
+  useBody('', 'Connexion · TrendPulse');
 
   const continuer = () => {
     connecter();
@@ -16,11 +16,11 @@ export default function Connexion({ suite }: { suite: string | null }) {
   };
 
   return (
-    <main className="centre">
-      <section className="aura aura-pulse connexion">
+    <main className="centre connexion-page">
+      <section className="connexion">
         <div className="carte-blanche">
           <span id="logo">
-            <Logo taille={48} />
+            <LogoPulse taille={48} />
           </span>
           <span className="kicker">TrendPulse</span>
           <h1 className="h2" style={{ fontSize: 26 }}>
@@ -40,11 +40,10 @@ export default function Connexion({ suite }: { suite: string | null }) {
             Se connecter avec mon compte d'entreprise
           </button>
           <p className="small muted">
-            Connexion simulée pour le test : aucun identifiant n'est demandé ni
-            envoyé.
+            Bienvenue. Nouvelle journée, nouvelle opportunité de marquer le
+            monde.
           </p>
         </div>
-        <ChipLive court={false} />
       </section>
     </main>
   );

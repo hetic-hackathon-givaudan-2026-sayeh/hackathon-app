@@ -6,6 +6,7 @@ import Configuration from './pages/Configuration';
 import Connexion from './pages/Connexion';
 import Historique from './pages/Historique';
 import Newsletter from './pages/Newsletter';
+import PriseEnMain from './pages/PriseEnMain';
 import Portefeuille from './pages/Portefeuille';
 import Radar from './pages/Radar';
 import Tableau from './pages/Tableau';
@@ -64,6 +65,8 @@ export default function App() {
       return <Radar />;
     case 'portefeuille':
       return <Portefeuille />;
+    case 'prise-en-main':
+      return <PriseEnMain />;
     case 'historique':
       return <Historique />;
     default:
