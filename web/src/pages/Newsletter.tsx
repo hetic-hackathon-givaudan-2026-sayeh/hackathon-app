@@ -1,7 +1,8 @@
 // Newsletter : une édition et un thème par domaine. L'édition suit le domaine choisi à la
 // configuration ; le sélecteur, hors du mail, permet de montrer les autres.
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Logo } from '../composants';
+import { BadgeConfiance, Logo } from '../composants';
+import { modeReelActif } from '../lib/modeReel';
 import {
   RYTHMES,
   SECTEURS,
@@ -13,7 +14,8 @@ import {
   type Verdict,
 } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
-import { client, config, fenetre, marquerLu, useTP } from '../lib/tp';
+import { client, config, fenetre, fmtDelai, marquerLu, useTP } from '../lib/tp';
+import { choixReel } from '../lib/tb';
 import feuille from '../styles/newsletter.css?inline';
 
 // ---------- Les photos, une par domaine (Wikimedia Commons) ----------
@@ -110,10 +112,25 @@ const EDITIONS: Record<Secteur, Edition> = {
       'un soin éclat aux notes zestées et fraîches, porté par une tendance déjà installée en boisson. À valider avec des données et un formulateur.',
   },
 };
+// Mode réel : la tendance du domaine la mieux notée par le modèle data, et la meilleure d'un autre domaine en bonus
+function edition(d: Secteur): Edition {
+  if (!modeReelActif()) return EDITIONS[d];
+  const [it, ib] = choixReel(d);
+  const b = TENDANCES[ib];
+  return {
+    ...EDITIONS[d],
+    tendance: it,
+    bonus: ib,
+    bonusSecteurs: `${SECTEURS[b.secteur]} → ${SECTEURS[d]}`,
+    bonusTitre: [b.nom, 'à suivre de près ?'],
+    bonusTexte: b.quoi,
+  };
+}
 const STATUT: Record<Verdict, string> = {
   go: 'GO · le temps de créer',
   urgence: 'Urgence · marge courte',
   trop_tard: 'Trop tard',
+  surveiller: 'À surveiller · fenêtre non estimée',
 };
 const CONSEIL: Record<Verdict, (cl: string) => string> = {
   go: (cl) =>
@@ -122,6 +139,8 @@ const CONSEIL: Record<Verdict, (cl: string) => string> = {
     `Un match fort pour ${cl}, une marge courte : le timing mérite votre attention.`,
   trop_tard: () =>
     'La tendance arrivera avant le produit : à garder pour un cycle plus court.',
+  surveiller: (cl) =>
+    `Une piste pour ${cl}, mais le délai d'arrivée n'est pas encore estimé : à suivre avant de proposer.`,
 };
 const PERIODE: Record<Rythme, [string, string]> = {
   hebdo: ['de la semaine', 'cette semaine'],
@@ -393,7 +412,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       : (mesDomaines.find((x) => EDITIONS[x]) ?? 'fragrance'),
   );
 
-  const E = EDITIONS[d];
+  const E = edition(d);
   const t = TENDANCES[E.tendance];
   const b = TENDANCES[E.bonus];
   const f = fenetre(t);
@@ -428,7 +447,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       quoi: t.quoi,
       score: t.tds.score,
       lecture: t.tds.lecture,
-      fenetre: `Arrivée en ${t.cible} dans ${f.min} à ${f.max} mois`,
+      fenetre: `Arrivée en ${t.cible} · ${fmtDelai(f)}`,
       verdict: VERDICTS[f.verdict].label,
     },
     opportunite:
@@ -573,13 +592,19 @@ export default function Newsletter({ d: param }: { d: string | null }) {
 
             <div className="hud-bloc hg">
               <b>Tendance en ligne</b>
-              <span>&gt; signal confirmé</span>
+              <span>
+                &gt;{' '}
+                {modeReelActif()
+                  ? t.tds.lecture.toLowerCase()
+                  : 'signal confirmé'}
+              </span>
               <span>
                 &gt; statut : <em>{VERDICTS[f.verdict].label}</em>
               </span>
               <b className="inverse">Détails</b>
               <span>
-                arrivée : {f.min}–{f.max} mois
+                arrivée :{' '}
+                {f.nonEstimee ? 'non estimée' : `${f.min}–${f.max} mois`}
               </span>
               <span>cycle : {f.cycle} mois</span>
               <span>confiance : {f.confiance}</span>
@@ -592,6 +617,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                 {prenom ? `${prenom}, ` : ''}
                 {t.quoi}
               </p>
+              {modeReelActif() && <BadgeConfiance t={t} />}
             </div>
 
             <div className="hud-bloc droite cadre">
@@ -662,7 +688,13 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                 <span>
                   Arrivée estimée en {t.cible}
                   <strong>
-                    {f.min}–{f.max} <small>mois</small>
+                    {f.nonEstimee ? (
+                      <small>non estimée</small>
+                    ) : (
+                      <>
+                        {f.min}–{f.max} <small>mois</small>
+                      </>
+                    )}
                   </strong>
                 </span>
                 <span>
@@ -694,8 +726,17 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                 <span>{echelle} mois</span>
               </div>
               <p className="note-temps">
-                <b>Marge de {marge} mois.</b> {VERDICTS[f.verdict].phrase}.
-                Estimation d'après {f.cas} cas comparables.
+                {f.nonEstimee ? (
+                  <>
+                    <b>Fenêtre non estimée.</b> {f.nonEstimee} ({f.cas} cas
+                    comparables).
+                  </>
+                ) : (
+                  <>
+                    <b>Marge de {marge} mois.</b> {VERDICTS[f.verdict].phrase}.
+                    Estimation d'après {f.cas} cas comparables.
+                  </>
+                )}
               </p>
             </div>
 

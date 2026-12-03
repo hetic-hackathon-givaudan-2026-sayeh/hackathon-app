@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Aide,
+  BadgeConfiance,
   Coque,
   Courbe,
   ICONES,
@@ -25,10 +26,13 @@ import {
   ecrireRendezVous,
   fenetre,
   fmtDate,
+  fmtDelai,
   fmtMarge,
   rendezVous,
+  toutes,
   useTP,
 } from '../lib/tp';
+import { modeReelActif } from '../lib/modeReel';
 import da from '../styles/da.css?inline';
 
 type Zone =
@@ -39,7 +43,7 @@ type Zone =
 export default function Tendance({ id }: { id: string | null }) {
   useTP();
   useFeuilles([da]);
-  const t = (id && TENDANCES[id]) || TENDANCES.osmanthus;
+  const t = (id && TENDANCES[id]) || TENDANCES.osmanthus || toutes()[0];
   const v3 = V3.tendances[t.id];
   useBody('', `${t.nom} · TrendPulse (maquette de test)`);
   const [zones, setZones] = useState<Record<string, Zone>>({});
@@ -63,7 +67,8 @@ export default function Tendance({ id }: { id: string | null }) {
           <div className="row gap8" style={{ flexWrap: 'wrap' }}>
             <Pastille cle={cle} lg />
             <span className="tag outline">{SECTEURS[t.secteur]}</span>
-            <span className="tag">Notes : {t.notes}</span>
+            {t.notes && <span className="tag">Notes : {t.notes}</span>}
+            {modeReelActif() && <BadgeConfiance t={t} />}
           </div>
         </div>
         <div className={`aura aura-${t.secteur} fiche-visuel`}>
@@ -207,9 +212,7 @@ export default function Tendance({ id }: { id: string | null }) {
   const arrivee = (
     <div className="stack" style={{ gap: 8 }}>
       <span className="kicker">Arrivée estimée en {t.cible}</span>
-      <span className="score-md num">
-        {f.min} à {f.max} mois
-      </span>
+      <span className="score-md num">{fmtDelai(f)}</span>
       <span className="small muted">
         D'après {f.cas} cas comparables · confiance {f.confiance}. Une
         estimation, jamais une date précise.
@@ -220,6 +223,7 @@ export default function Tendance({ id }: { id: string | null }) {
     go: 'Le temps de créer avant le pic',
     urgence: 'Marge courte : lancer le brief maintenant',
     trop_tard: 'Le cycle dépasse le délai estimé',
+    surveiller: 'Délai non estimé : le modèle data manque de cas comparables',
   };
   const temps =
     t.rubrique === 'ailleurs' ? (

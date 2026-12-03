@@ -3951,3 +3951,13 @@ input {
     font-size: 16px;
   }
 }
+
+/* Mode réel : confiance du modèle data, étiquetée quand elle est sous 70 */
+.badge-confiance {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.badge-confiance.faible b {
+  color: #b3261e;
+  font-weight: 600;
+}

@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import {
+  BadgeConfiance,
   Coque,
   CycleCase,
   ICONES,
@@ -14,12 +15,14 @@ import {
   TENDANCES,
   type Tendance,
 } from '../donnees/base';
+import { modeReelActif } from '../lib/modeReel';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import * as TB from '../lib/tb';
 import {
   client,
   clientsConcernes,
   fenetre,
+  fmtDelai,
   fmtMarge,
   rendezVous,
   toutes,
@@ -48,7 +51,9 @@ const Env = () => (
 const CLIENTS_VISIBLES = 3;
 
 const Preuves = ({ t }: { t: Tendance }) =>
-  t.confiance.score < 70 ? (
+  modeReelActif() ? (
+    <BadgeConfiance t={t} />
+  ) : t.confiance.score < 70 ? (
     <span className="tb-preuves">
       Preuves insuffisantes · confiance {t.confiance.score} sur 100
     </span>
@@ -109,7 +114,7 @@ export default function Tableau() {
             <div className="tb-temps">
               <Pastille cle={f.verdict} />
               <span className="num">
-                Arrivée en {t.cible} dans {f.min} à {f.max} mois
+                Arrivée en {t.cible} · {fmtDelai(f)}
               </span>
               <span>Marge de {fmtMarge(f)}</span>
               <span>
@@ -149,10 +154,7 @@ export default function Tableau() {
         <div className="ligne">
           <Pastille cle={f.verdict} />
           <span className="delai" title={`Arrivée estimée en ${t.cible}`}>
-            dans{' '}
-            <span className="num">
-              {f.min} à {f.max} mois
-            </span>
+            <span className="num">{fmtDelai(f)}</span>
           </span>
         </div>
         <span className="cas">
@@ -352,13 +354,17 @@ export default function Tableau() {
                     {TB.COURT[t.secteur]} · <b className="num">{t.tds.score}</b>
                     /100
                   </span>
-                  {t.confiance.score < 70 && (
-                    <span
-                      className="tb-preuves"
-                      title={`Confiance de ${t.confiance.score} sur 100, pour un seuil de 70`}
-                    >
-                      Preuves insuffisantes
-                    </span>
+                  {modeReelActif() ? (
+                    <BadgeConfiance t={t} />
+                  ) : (
+                    t.confiance.score < 70 && (
+                      <span
+                        className="tb-preuves"
+                        title={`Confiance de ${t.confiance.score} sur 100, pour un seuil de 70`}
+                      >
+                        Preuves insuffisantes
+                      </span>
+                    )
                   )}
                   <Pastille cle={fenetre(t).verdict} />
                 </Lien>

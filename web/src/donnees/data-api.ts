@@ -2,6 +2,7 @@
 // Le front démarre sur le jeu de démonstration, puis remplace les scores, courbes, critères
 // et fenêtres par ceux du modèle data dès qu'ils arrivent. Si l'API ne répond pas, rien ne change.
 // Règle RG05 : une valeur absente reste absente, jamais 0.
+import { modeReelActif } from '../lib/modeReel';
 import {
   NOMS_PAYS,
   TENDANCES,
@@ -165,9 +166,13 @@ function appliquer(item: ListItem, d: Detail) {
 
   const existant = CORRESPONDANCE[item.trend.id];
   const id = existant ?? item.trend.id.replace(/_/g, '-');
-  const base = TENDANCES[id];
-  // Une nouvelle tendance sans fenêtre estimée n'est pas affichée : pas de faux délai (RG10)
-  if (!base && !e) return;
+  const reel = modeReelActif();
+  // Mode réel : aucune donnée du jeu de démonstration, même pour une tendance connue
+  const base = reel ? undefined : TENDANCES[id];
+  // Une nouvelle tendance sans fenêtre estimée n'est pas affichée : pas de faux délai (RG10).
+  // En mode réel elle l'est, avec « fenêtre non estimée » à la place du délai.
+  if (!base && !e && !reel) return;
+  const nom = TENDANCES[id]?.nom ?? item.trend.label;
 
   const secteur = SECTEURS[item.trend.sector] ?? 'food';
   const illustration =
@@ -175,7 +180,7 @@ function appliquer(item: ListItem, d: Detail) {
   const t: Tendance = {
     ...illustration,
     id,
-    nom: base?.nom ?? item.trend.label,
+    nom,
     secteur: base?.secteur ?? secteur,
     // Le verdict du modèle data prime : un buzz ou un signal faible n'est plus « à proposer »
     rubrique: ['Validated Trend', 'Accelerating Trend'].includes(
@@ -184,13 +189,24 @@ function appliquer(item: ListItem, d: Detail) {
       ? (base?.rubrique ?? 'proposer')
       : 'surveiller',
     quoi: base?.quoi ?? narration ?? `Signal suivi par le modèle data.`,
-    pourquoi: e?.window_message ?? base?.pourquoi ?? '',
+    pourquoi:
+      e?.window_message ??
+      base?.pourquoi ??
+      d.timing[0]?.estimate.window_message ??
+      '',
     phrase: narration ?? base?.phrase ?? '',
     notes: base?.notes ?? '',
     origine: base
       ? base.origine
       : (NOMS_PAYS[item.trend.first_seen_market ?? ''] ?? '—'),
-    cible: e ? (NOMS_PAYS[e.market] ?? e.market) : (base?.cible ?? '—'),
+    cible: e
+      ? (NOMS_PAYS[e.market] ?? e.market)
+      : (base?.cible ??
+        (d.timing[0]
+          ? (NOMS_PAYS[d.timing[0].estimate.market] ??
+            d.timing[0].estimate.market)
+          : '—')),
+    etape: base?.etape,
     stade: lecture,
     tds: {
       score: Math.round(s.durability!),
@@ -222,9 +238,20 @@ function appliquer(item: ListItem, d: Detail) {
           cas: e.analog_case_count,
           confiance: e.confidence_level,
         }
-      : base!.fenetre,
+      : base
+        ? base.fenetre
+        : {
+            min: 0,
+            max: 0,
+            cas: d.timing[0]?.estimate.analog_case_count ?? 0,
+            confiance: d.timing[0]?.estimate.confidence_level ?? '—',
+            nonEstimee:
+              d.timing[0]?.estimate.window_message ??
+              'Données comparables insuffisantes',
+          },
     // Le matching du modèle data utilise ses propres clients : on garde ceux de la maquette
-    matching: base?.matching ?? [],
+    // (en mode réel, étiquetés « client fictif » à l'affichage)
+    matching: (base ?? (reel ? TENDANCES[id] : undefined))?.matching ?? [],
   };
   TENDANCES[id] = t;
   V3.tendances[id] = {
@@ -241,10 +268,12 @@ export async function chargerDonneesData(): Promise<boolean> {
       (i) => i.latest_score && typeof i.latest_score.durability === 'number',
     );
     etatDonnees.calculees = calculees.length;
+    // Mode réel : toutes les tendances calculées, la confiance est affichée sur chacune
+    const seuil = modeReelActif() ? 0 : CONFIANCE_MIN;
     const notees = calculees.filter(
       (i) =>
         typeof i.latest_score!.confidence === 'number' &&
-        sur100(i.latest_score!.confidence) >= CONFIANCE_MIN,
+        sur100(i.latest_score!.confidence) >= seuil,
     );
     const details = await Promise.all(
       notees.map((i) =>
@@ -258,6 +287,13 @@ export async function chargerDonneesData(): Promise<boolean> {
       if (d) appliquer(item, d);
     });
     if (etatDonnees.reelles.length) etatDonnees.source = 'data';
+    // Mode réel : on retire du jeu de démonstration tout ce que le modèle data n'a pas fourni
+    if (modeReelActif() && etatDonnees.source === 'data')
+      for (const id of Object.keys(TENDANCES))
+        if (!etatDonnees.reelles.includes(id)) {
+          delete TENDANCES[id];
+          delete V3.tendances[id];
+        }
     return etatDonnees.source === 'data';
   } catch {
     return false;

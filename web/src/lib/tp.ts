@@ -1,6 +1,7 @@
 // État du commercial (configuration, cycle, rendez-vous, connexion) et règles de calcul.
 // Tout reste dans le navigateur : rien n'est envoyé.
 import { useSyncExternalStore } from 'react';
+import { modeReelActif } from './modeReel';
 import {
   CLIENTS,
   RYTHMES,
@@ -141,6 +142,14 @@ export type Fenetre = Tendance['fenetre'] & {
 export function fenetre(t: Tendance): Fenetre {
   const c = cycle();
   const { min, max } = t.fenetre;
+  if (t.fenetre.nonEstimee)
+    return {
+      ...t.fenetre,
+      cycle: c,
+      margeMin: 0,
+      margeMax: 0,
+      verdict: 'surveiller',
+    };
   const centre = (min + max) / 2 - c;
   let verdict: Verdict = 'trop_tard';
   if (centre > 6) verdict = 'go';
@@ -160,7 +169,14 @@ export function signe(v: number) {
   return '0';
 }
 export const fmtMarge = (f: Fenetre) =>
-  `${signe(f.margeMin)} à ${signe(f.margeMax)} mois`;
+  f.nonEstimee
+    ? 'non estimée'
+    : `${signe(f.margeMin)} à ${signe(f.margeMax)} mois`;
+// « 4 à 8 mois », ou la raison donnée par le modèle data quand il n'a pas pu estimer
+export const fmtDelai = (f: Tendance['fenetre']) =>
+  f.nonEstimee
+    ? `Fenêtre non estimée · ${f.nonEstimee.toLowerCase()}`
+    : `${f.min} à ${f.max} mois`;
 
 // Clients du portefeuille rapprochés d'une tendance. Sans configuration : les trois clients Fragrance.
 export function clientsConcernes(t: Tendance) {
@@ -169,8 +185,11 @@ export function clientsConcernes(t: Tendance) {
   return t.matching.filter((m) => portefeuille.includes(m.client));
 }
 export const clientsImportes = () => config()?.importes ?? [];
+// Mode réel : les clients de la maquette restent, étiquetés comme fictifs
+const fictif = (c: Client): Client =>
+  modeReelActif() ? { ...c, nom: `${c.nom} (client fictif)` } : c;
 export const client = (id: string): Client =>
-  CLIENTS.find((c) => c.id === id) ??
+  ((c) => c && fictif(c))(CLIENTS.find((c) => c.id === id)) ??
   clientsImportes().find((c) => c.id === id) ?? {
     id,
     nom: id,

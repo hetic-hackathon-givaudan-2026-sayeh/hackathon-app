@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { V3 } from './donnees/base';
+import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
+import { modeReelActif } from './lib/modeReel';
 import { Lien } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
@@ -146,15 +147,20 @@ export const ICONES = {
 };
 
 export function ChipLive({ court = true }: { court?: boolean }) {
+  const reel = modeReelActif() && etatDonnees.source === 'data';
   // Scores du modèle data pour une partie des tendances, le reste vient du jeu de démonstration
-  const long =
-    etatDonnees.source === 'data'
+  const long = reel
+    ? 'Toutes les tendances du modèle data · confiance affichée'
+    : etatDonnees.source === 'data'
       ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
       : etatDonnees.calculees
         ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
         : 'Données simulées (jeu de démonstration)';
-  const brefs =
-    etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
+  const brefs = reel
+    ? 'Modèle data'
+    : etatDonnees.source === 'data'
+      ? 'Modèle data'
+      : 'Données simulées';
   return (
     <span className="chip-live">
       <span className="pip" />
@@ -166,6 +172,39 @@ export function ChipLive({ court = true }: { court?: boolean }) {
       ) : (
         long
       )}
+    </span>
+  );
+}
+
+// Confiance du modèle data, toujours accompagnée de son étiquette quand elle est sous le seuil
+export function BadgeConfiance({ t }: { t: Tendance }) {
+  const faible = t.confiance.score < 70;
+  return (
+    <span className={`badge-confiance${faible ? ' faible' : ''}`}>
+      confiance {t.confiance.score} sur 100
+      {faible && <b> · confiance faible · à valider</b>}
+    </span>
+  );
+}
+
+// Repère discret pour l'équipe : le mode réel complet est actif
+export function IndicateurReel() {
+  if (!modeReelActif()) return null;
+  return (
+    <span
+      title="Mode réel complet (?reel=0 pour le couper)"
+      style={{
+        position: 'fixed',
+        right: 8,
+        bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+        zIndex: 999,
+        font: '10px/1 monospace',
+        color: '#888',
+        opacity: 0.6,
+        pointerEvents: 'none',
+      }}
+    >
+      ● réel
     </span>
   );
 }
