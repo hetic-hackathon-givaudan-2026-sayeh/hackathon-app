@@ -226,6 +226,34 @@ export function routesComptes(server: Express, base: Base) {
     }),
   );
 
+  // Le rythme du compte alimente la ligne d'abonnement newsletter qui partage son e-mail (table abonnes).
+  // L'abonnement lui-même se crée à l'inscription depuis l'écran newsletter : ici on ne fait que le tenir à jour.
+  server.post(
+    '/api/users/:id/newsletter',
+    proteger(async (req, res) => {
+      const userId = entier(req.params.id, 'id');
+      const rythme = texte(req.body?.rythme, 20);
+      if (!['hebdo', 'quinzaine', 'mois'].includes(rythme))
+        throw new Refus(400, 'rythme doit valoir hebdo, quinzaine ou mois');
+      const u = await base.query('SELECT email FROM users WHERE id = $1', [
+        userId,
+      ]);
+      if (!u.rows.length) throw new Refus(404, 'Utilisateur inconnu');
+      let abonne = false;
+      try {
+        const r = await base.query(
+          'UPDATE abonnes SET rythme = $2 WHERE email = $1',
+          [u.rows[0].email, rythme],
+        );
+        abonne = Boolean(r.rowCount);
+      } catch (e) {
+        // 42P01 : la table abonnes n'existe pas encore, donc pas d'abonné
+        if ((e as { code?: string }).code !== '42P01') throw e;
+      }
+      res.json({ abonne });
+    }),
+  );
+
   server.delete(
     '/api/users/:id/rdv/:rdvId',
     proteger(async (req, res) => {

@@ -15,6 +15,7 @@ import {
 } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import { client, config, fenetre, fmtDelai, marquerLu, useTP } from '../lib/tp';
+import { session } from '../lib/compte';
 import { choixReel, domaineVedette } from '../lib/tb';
 import feuille from '../styles/newsletter.css?inline';
 
@@ -280,7 +281,7 @@ function EnvoiMail({
   prenom: string;
   rythme: Rythme;
 }) {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => session()?.email ?? '');
   const [accord, setAccord] = useState(false);
   const [etat, setEtat] = useState<
     | { t: 'repos' }
@@ -403,7 +404,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   useEffect(() => marquerLu(), []); // étape 2 du parcours faite, pour l'accueil
 
   const c = config();
-  const rythme: Rythme = c ? c.rythme : 'quinzaine';
+  const rythme: Rythme = c && RYTHMES[c.rythme] ? c.rythme : 'quinzaine';
   const periode = PERIODE[rythme];
   const prenom = c?.prenom ?? '';
   const mesDomaines: Secteur[] =
@@ -411,8 +412,10 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   const [d, setD] = useState<Secteur>(() =>
     estSecteur(param)
       ? param
-      : ((modeReelActif() ? domaineVedette() : undefined) ??
+      : // Les secteurs suivis par le compte d'abord ; en mode réel, celui dont la tendance a le meilleur score
+        ((modeReelActif() ? domaineVedette(mesDomaines) : undefined) ??
         mesDomaines.find((x) => EDITIONS[x]) ??
+        (modeReelActif() ? domaineVedette() : undefined) ??
         'fragrance'),
   );
 

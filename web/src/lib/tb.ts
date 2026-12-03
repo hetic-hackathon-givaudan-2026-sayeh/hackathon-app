@@ -23,7 +23,8 @@ const classees = () =>
       y.tds.score - x.tds.score,
   );
 // Domaine de la tendance la mieux notée : c'est lui que la newsletter met en avant
-export const domaineVedette = (): Secteur | undefined => classees()[0]?.secteur;
+export const domaineVedette = (parmi?: Secteur[]): Secteur | undefined =>
+  classees().find((t) => !parmi?.length || parmi.includes(t.secteur))?.secteur;
 // Mode réel : la tendance du domaine la mieux notée par le modèle data, et en trouvaille la meilleure d'un autre domaine
 export function choixReel(d: Secteur): [string, string] {
   const tri = classees();
@@ -59,7 +60,7 @@ export function contexte(): Contexte {
   const domaines: Secteur[] = c ? c.domaines : ['fragrance'];
   // Mode réel : l'édition suit la tendance la mieux notée, quel que soit le domaine du profil
   const edition =
-    (modeReelActif() ? domaineVedette() : undefined) ??
+    (modeReelActif() ? domaineVedette(c?.domaines) : undefined) ??
     domaines.find((d) => EDITION[d]) ??
     'fragrance';
   const rythme: Rythme = c && RYTHMES[c.rythme] ? c.rythme : 'quinzaine';

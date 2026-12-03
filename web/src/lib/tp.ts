@@ -1,6 +1,7 @@
 // État du commercial (configuration, cycle, rendez-vous, connexion) et règles de calcul.
-// Tout reste dans le navigateur : rien n'est envoyé.
+// Gardé dans le navigateur ; avec un compte ouvert, clients, secteurs et rendez-vous sont aussi enregistrés côté API (compte.ts).
 import { useSyncExternalStore } from 'react';
+import { pousserConfig, pousserRdv, session } from './compte';
 import { modeReelActif } from './modeReel';
 import {
   CLIENTS,
@@ -32,6 +33,8 @@ export type RendezVous = {
   marge: string;
   verdict: Verdict;
   cycle: number;
+  // Date prévue au format AAAA-MM-JJ (enregistrée avec le compte)
+  prevuIso?: string | null;
 };
 
 const EVT = 'tp-change';
@@ -59,40 +62,21 @@ function ecrire(cle: string, v: unknown) {
 }
 
 export const config = () => lire<Config | null>('tp-config', null);
-export const enregistrerConfig = (c: Config) => ecrire('tp-config', c);
+export const enregistrerConfig = (c: Config) => {
+  ecrire('tp-config', c);
+  pousserConfig(c);
+};
 export const cycle = () => lire('tp-cycle', 9);
 export const reglerCycle = (n: number) =>
   ecrire('tp-cycle', Math.max(3, Math.min(24, n)));
 export const rendezVous = () => lire<RendezVous[]>('tp-rdv', []);
-export const ecrireRendezVous = (l: RendezVous[]) => ecrire('tp-rdv', l);
-
-function session(action: (s: Storage) => void) {
-  try {
-    action(sessionStorage);
-  } catch {
-    /* idem */
-  }
-  signaler();
-}
-export const connecte = () => {
-  try {
-    return sessionStorage.getItem('tp-connecte') === 'oui';
-  } catch {
-    return false;
-  }
+export const ecrireRendezVous = (l: RendezVous[]) => {
+  ecrire('tp-rdv', l);
+  pousserRdv(l);
 };
-export const connecter = () => session((s) => s.setItem('tp-connecte', 'oui'));
-export const deconnecter = () => session((s) => s.removeItem('tp-connecte'));
 
-export function reinitialiser() {
-  try {
-    for (const cle of ['tp-config', 'tp-rdv', 'tp-cycle', 'tp-lu'])
-      localStorage.removeItem(cle);
-  } catch {
-    /* idem */
-  }
-  deconnecter();
-}
+// Connecté : un compte (nom + e-mail) est ouvert dans ce navigateur, voir compte.ts
+export const connecte = () => session() !== null;
 
 export const marquerLu = () => {
   try {

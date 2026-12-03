@@ -269,6 +269,7 @@ export default function Tendance({ id }: { id: string | null }) {
         client: idClient,
         declare: aujourdhui(),
         prevu,
+        prevuIso: date || null,
         marge: fmtMarge(f),
         verdict: f.verdict,
         cycle: f.cycle,

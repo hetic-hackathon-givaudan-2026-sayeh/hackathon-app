@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
 import { basculerMode, modeReelActif, seuilConfiance } from './lib/modeReel';
-import { Lien } from './lib/router';
+import { quitter, session } from './lib/compte';
+import { Lien, naviguer } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
 // Fleur des sources de la v3 : huit pétales, un par type de source.
@@ -347,12 +348,38 @@ export function Coque({
       <div className="main">
         <header className="topbar" id="topbar">
           <span className="kicker">{kicker}</span>
+          <CompteCourant />
         </header>
         <main className={classeContenu} id={idContenu}>
           {children}
         </main>
       </div>
     </div>
+  );
+}
+
+// Compte ouvert dans ce navigateur, et de quoi en changer (vide les données locales)
+function CompteCourant() {
+  const s = session();
+  if (!s) return null;
+  return (
+    <span
+      className="small muted"
+      style={{ marginLeft: 'auto', display: 'inline-flex', gap: 10 }}
+    >
+      <span title={s.email}>{s.nom}</span>
+      <button
+        type="button"
+        className="btn lien"
+        style={{ padding: 0, height: 'auto' }}
+        onClick={() => {
+          quitter();
+          naviguer('/connexion', true);
+        }}
+      >
+        Changer d'utilisateur
+      </button>
+    </span>
   );
 }
 

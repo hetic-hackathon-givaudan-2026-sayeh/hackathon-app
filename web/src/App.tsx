@@ -14,6 +14,7 @@ import Tendance from './pages/Tendance';
 
 // Pages de l'outil : on n'y entre qu'une fois connecté.
 const PROTEGEES = new Set([
+  'configuration',
   'tableau',
   'tendance',
   'radar',

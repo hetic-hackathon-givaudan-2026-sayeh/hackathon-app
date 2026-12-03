@@ -3,7 +3,11 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { BoutonMode } from './composants';
 import { chargerDonneesData, etatDonnees } from './donnees/data-api';
+import { recharger } from './lib/compte';
 import { modeReelActif } from './lib/modeReel';
+
+// Un compte est déjà ouvert : on relit ses clients, secteurs et rendez-vous
+void recharger();
 
 const racine = ReactDOM.createRoot(document.getElementById('root')!);
 const afficher = (version: string) =>
