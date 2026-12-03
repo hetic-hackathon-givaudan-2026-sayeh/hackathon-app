@@ -11,6 +11,8 @@ const JOURS: Record<Rythme, number> = { hebdo: 7, quinzaine: 14, mois: 30 };
 // Contenu de l'édition affichée à l'écran, envoyé par le front au moment de l'inscription
 export type Riche = {
   theme: 'food' | 'fragrance' | 'beauty';
+  // Mode réel : tendances et scores issus du modèle data (mention de pied de page et pastille)
+  reel: boolean;
   periode: string;
   cible: string;
   courbe: number[];
@@ -23,7 +25,9 @@ export type Riche = {
   };
   guide: { nom: string; symbole: string; texte: string };
   temps: {
-    verdict: 'go' | 'urgence' | 'trop_tard';
+    verdict: 'go' | 'urgence' | 'trop_tard' | 'surveiller';
+    // Le modèle data n'a pas pu estimer de fenêtre : on n'affiche aucun délai
+    nonEstimee: boolean;
     statut: string;
     min: number;
     max: number;
@@ -96,11 +100,14 @@ function lireRiche(brut: unknown): Riche | undefined {
   const t = (r.temps ?? {}) as Record<string, unknown>;
   const cl = r.client as Record<string, unknown> | null | undefined;
   const b = (r.bonus ?? {}) as Record<string, unknown>;
-  const verdict = ['go', 'urgence', 'trop_tard'].includes(t.verdict as string)
+  const verdict = ['go', 'urgence', 'trop_tard', 'surveiller'].includes(
+    t.verdict as string,
+  )
     ? (t.verdict as Riche['temps']['verdict'])
     : 'go';
   return {
     theme,
+    reel: r.reel === true,
     periode: texte(r.periode, 40),
     cible: texte(r.cible, 40),
     courbe: Array.isArray(r.courbe)
@@ -123,6 +130,7 @@ function lireRiche(brut: unknown): Riche | undefined {
     },
     temps: {
       verdict,
+      nonEstimee: verdict === 'surveiller' || t.nonEstimee === true,
       statut: texte(t.statut, 60),
       min: nombre(t.min, 120),
       max: nombre(t.max, 120),
@@ -216,6 +224,7 @@ const COULEUR_VERDICT = {
   go: '#7fd39a',
   urgence: '#f5c26b',
   trop_tard: '#f08f80',
+  surveiller: '#b9b2d6',
 };
 
 // Gabarit HTML compatible messageries : tableaux et styles en ligne, sans feuille de style ni script.
@@ -296,7 +305,7 @@ ${courbe}
 
 <tr><td style="padding:8px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
   <td style="${police};font-size:14px;letter-spacing:.3em;font-weight:700;color:${T.texte}"><span style="color:${T.accent}">●</span> TRENDPULSE</td>
-  <td align="right"><span style="${police};font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:${T.doux};border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;white-space:nowrap">Données simulées</span></td>
+  <td align="right"><span style="${police};font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:${T.doux};border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;white-space:nowrap">${r.reel ? 'Données du modèle' : 'Données simulées'}</span></td>
 </tr></table></td></tr>
 
 <tr><td style="padding:28px 32px 0;${police};font-size:15px;color:${T.doux}">${prenom ? `${e(prenom)}, votre` : 'Votre'} briefing ${e(r.periode)}.</td></tr>
@@ -309,13 +318,17 @@ ${heros}
 ${mini('Durabilité', r.scores.durabilite)}${mini('Client Fit', r.scores.fit)}${mini('Confiance', r.scores.confiance)}
 </tr></table></td></tr>
 
-<tr><td style="padding:18px 32px 0;${police};font-size:14px;line-height:1.6;color:${T.doux}">Arrivée en ${e(r.cible)} dans <b style="color:${T.texte}">${t.min} à ${t.max} mois</b>, pour un cycle de ${t.cycle} mois : marge de ${e(t.marge)} mois. <span style="color:${COULEUR_VERDICT[t.verdict]}">${e(t.phrase)}.</span></td></tr>
+<tr><td style="padding:18px 32px 0;${police};font-size:14px;line-height:1.6;color:${T.doux}">${
+    t.nonEstimee
+      ? `Arrivée en ${e(r.cible)} : <b style="color:${T.texte}">fenêtre non estimée</b>, le modèle manque de cas comparables. <span style="color:${COULEUR_VERDICT[t.verdict]}">${e(t.phrase)}.</span>`
+      : `Arrivée en ${e(r.cible)} dans <b style="color:${T.texte}">${t.min} à ${t.max} mois</b>, pour un cycle de ${t.cycle} mois : marge de ${e(t.marge)} mois. <span style="color:${COULEUR_VERDICT[t.verdict]}">${e(t.phrase)}.</span>`
+  }</td></tr>
 
 ${client}
 ${bonus}
 
 <tr><td style="padding:36px 32px 8px;${police};font-size:12px;line-height:1.6;color:${T.doux}">
-Démonstration : tendances, clients et scores en partie simulés, clients génériques. Indices sur 100, pas des probabilités de succès.<br>
+${r.reel ? 'Tendances et scores issus du modèle data, clients génériques.' : 'Démonstration : tendances, clients et scores en partie simulés, clients génériques.'} Indices sur 100, pas des probabilités de succès.<br>
 Vous recevez ce briefing parce que vous l'avez demandé sur TrendPulse. <a href="${e(desinscription)}" style="color:${T.doux}">Se désinscrire</a>
 </td></tr>
 </table></td></tr></table></body></html>`;

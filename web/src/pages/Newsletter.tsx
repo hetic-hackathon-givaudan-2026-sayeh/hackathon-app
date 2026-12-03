@@ -234,6 +234,7 @@ type ContenuMail = {
   // Tout ce que l'écran montre, pour que le mail ressemble à l'édition (gabarit de l'API)
   riche: {
     theme: Secteur;
+    reel: boolean;
     periode: string;
     cible: string;
     // Courbe de l'intérêt (sur 100, 24 points au plus) et croissance sur un an, pour le visuel du mail
@@ -248,6 +249,7 @@ type ContenuMail = {
     guide: { nom: string; symbole: string; texte: string };
     temps: {
       verdict: Verdict;
+      nonEstimee: boolean;
       statut: string;
       min: number;
       max: number;
@@ -456,6 +458,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
     lien: `${location.origin}/tendance?t=${t.id}`,
     riche: {
       theme: d,
+      reel: modeReelActif(),
       periode: periode[0],
       cible: t.cible,
       courbe: courbeMail(t.id),
@@ -476,6 +479,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
       },
       temps: {
         verdict: f.verdict,
+        nonEstimee: Boolean(f.nonEstimee),
         statut: STATUT[f.verdict],
         min: f.min,
         max: f.max,

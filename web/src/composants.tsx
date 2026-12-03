@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
-import { modeReelActif } from './lib/modeReel';
+import { basculerMode, modeReelActif } from './lib/modeReel';
 import { Lien } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
@@ -148,19 +148,24 @@ export const ICONES = {
 
 export function ChipLive({ court = true }: { court?: boolean }) {
   const reel = modeReelActif() && etatDonnees.source === 'data';
+  const horsLigne = modeReelActif() && etatDonnees.source !== 'data';
   // Scores du modèle data pour une partie des tendances, le reste vient du jeu de démonstration
   const long = reel
     ? 'Toutes les tendances du modèle data · confiance affichée'
-    : etatDonnees.source === 'data'
-      ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
-      : etatDonnees.calculees
-        ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
-        : 'Données simulées (jeu de démonstration)';
+    : horsLigne
+      ? 'Modèle data injoignable · jeu de démonstration affiché'
+      : etatDonnees.source === 'data'
+        ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
+        : etatDonnees.calculees
+          ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
+          : 'Données simulées (jeu de démonstration)';
   const brefs = reel
     ? 'Modèle data'
-    : etatDonnees.source === 'data'
-      ? 'Modèle data'
-      : 'Données simulées';
+    : horsLigne
+      ? 'Démonstration'
+      : etatDonnees.source === 'data'
+        ? 'Modèle data'
+        : 'Données simulées';
   return (
     <span className="chip-live">
       <span className="pip" />
@@ -187,25 +192,35 @@ export function BadgeConfiance({ t }: { t: Tendance }) {
   );
 }
 
-// Repère discret pour l'équipe : le mode réel complet est actif
-export function IndicateurReel() {
-  if (!modeReelActif()) return null;
+// Bouton discret, en coin : bascule entre les données du modèle et la maquette d'origine
+export function BoutonMode() {
+  const reel = modeReelActif();
   return (
-    <span
-      title="Mode réel complet (?reel=0 pour le couper)"
+    <button
+      type="button"
+      onClick={basculerMode}
+      title={reel ? 'Passer à la maquette' : 'Passer aux données du modèle'}
+      aria-label={
+        reel ? 'Passer à la maquette' : 'Passer aux données du modèle'
+      }
       style={{
         position: 'fixed',
         right: 8,
         bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
         zIndex: 999,
+        padding: '4px 6px',
+        border: 0,
+        background: 'transparent',
         font: '10px/1 monospace',
         color: '#888',
-        opacity: 0.6,
-        pointerEvents: 'none',
+        opacity: 0.35,
+        cursor: 'pointer',
       }}
+      onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
+      onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.35')}
     >
-      ● réel
-    </span>
+      {reel ? '● réel' : '○ maquette'}
+    </button>
   );
 }
 

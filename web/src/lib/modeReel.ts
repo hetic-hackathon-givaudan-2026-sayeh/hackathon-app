@@ -1,17 +1,30 @@
-// Mode réel complet, réservé à l'équipe : ?reel=1 l'active, ?reel=0 le coupe, localStorage le garde.
+// Mode réel (par défaut) : tendances et scores du modèle data.
+// L'autre mode, « maquette », remet le jeu de démonstration d'origine.
+// Choix retenu dans localStorage ; ?reel=0 ou ?reel=1 le force (utile pour partager un lien).
 const CLE = 'tp_mode_reel';
 
 function lire(): boolean {
+  const param = new URLSearchParams(location.search).get('reel');
   try {
-    const p = new URLSearchParams(location.search).get('reel');
-    if (p === '1') localStorage.setItem(CLE, '1');
-    if (p === '0') localStorage.removeItem(CLE);
-    return localStorage.getItem(CLE) === '1';
+    if (param === '1' || param === '0') localStorage.setItem(CLE, param);
+    return localStorage.getItem(CLE) !== '0';
   } catch {
-    return new URLSearchParams(location.search).get('reel') === '1';
+    return param !== '0';
   }
 }
 
 const actif = lire();
 
 export const modeReelActif = (): boolean => actif;
+
+// Bascule vers l'autre mode et recharge : tout le site repart sur les bonnes données.
+export function basculerMode() {
+  try {
+    localStorage.setItem(CLE, actif ? '0' : '1');
+  } catch {
+    /* stockage indisponible : le paramètre d'URL prend le relais */
+  }
+  const url = new URL(location.href);
+  url.searchParams.set('reel', actif ? '0' : '1');
+  location.href = url.toString();
+}
