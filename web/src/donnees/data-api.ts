@@ -43,6 +43,11 @@ type Estimation = {
   confidence_level: string;
   window_message: string | null;
 };
+type Projection = {
+  status: string;
+  direction: 'hausse' | 'declin' | 'plateau' | null;
+  reliability: string | null;
+};
 type Detail = {
   weekly_signals: {
     week: string;
@@ -156,7 +161,7 @@ function texte(d: Detail): string | null {
   return t || null;
 }
 
-function appliquer(item: ListItem, d: Detail) {
+function appliquer(item: ListItem, d: Detail, proj?: Projection | null) {
   const s = item.latest_score!;
   const lecture = LECTURES[s.classification ?? ''] ?? 'Signal faible';
   const crit = criteres(s);
@@ -167,6 +172,10 @@ function appliquer(item: ListItem, d: Detail) {
   const existant = CORRESPONDANCE[item.trend.id];
   const id = existant ?? item.trend.id.replace(/_/g, '-');
   const reel = modeReelActif();
+  // Sans fenêtre estimée : la France d'abord, sinon le premier marché calculé par le modèle
+  const marche =
+    d.timing.find((x) => x.estimate.market === 'FR')?.estimate ??
+    d.timing[0]?.estimate;
   // Mode réel : aucune donnée du jeu de démonstration, même pour une tendance connue
   const base = reel ? undefined : TENDANCES[id];
   // Une nouvelle tendance sans fenêtre estimée n'est pas affichée : pas de faux délai (RG10).
@@ -190,10 +199,7 @@ function appliquer(item: ListItem, d: Detail) {
       : 'surveiller',
     quoi: base?.quoi ?? narration ?? `Signal suivi par le modèle data.`,
     pourquoi:
-      e?.window_message ??
-      base?.pourquoi ??
-      d.timing[0]?.estimate.window_message ??
-      '',
+      e?.window_message ?? base?.pourquoi ?? marche?.window_message ?? '',
     phrase: narration ?? base?.phrase ?? '',
     notes: base?.notes ?? '',
     origine: base
@@ -202,10 +208,7 @@ function appliquer(item: ListItem, d: Detail) {
     cible: e
       ? (NOMS_PAYS[e.market] ?? e.market)
       : (base?.cible ??
-        (d.timing[0]
-          ? (NOMS_PAYS[d.timing[0].estimate.market] ??
-            d.timing[0].estimate.market)
-          : '—')),
+        (marche ? (NOMS_PAYS[marche.market] ?? marche.market) : '—')),
     etape: base?.etape,
     stade: lecture,
     tds: {
@@ -220,6 +223,13 @@ function appliquer(item: ListItem, d: Detail) {
         (m) => `Critère indisponible : ${CRITERES[m] ?? m}`,
       ),
     },
+    projection:
+      reel && proj?.status === 'ok'
+        ? {
+            direction: proj.direction,
+            fiabilite: proj.reliability ?? '—',
+          }
+        : undefined,
     signaux: d.weekly_signals.length,
     sources: base
       ? base.sources
@@ -243,11 +253,10 @@ function appliquer(item: ListItem, d: Detail) {
         : {
             min: 0,
             max: 0,
-            cas: d.timing[0]?.estimate.analog_case_count ?? 0,
-            confiance: d.timing[0]?.estimate.confidence_level ?? '—',
+            cas: marche?.analog_case_count ?? 0,
+            confiance: marche?.confidence_level ?? '—',
             nonEstimee:
-              d.timing[0]?.estimate.window_message ??
-              'Données comparables insuffisantes',
+              marche?.window_message ?? 'Données comparables insuffisantes',
           },
     // Le matching du modèle data utilise ses propres clients : on garde ceux de la maquette
     // (en mode réel, étiquetés « client fictif » à l'affichage)
@@ -282,9 +291,19 @@ export async function chargerDonneesData(): Promise<boolean> {
         ),
       ),
     );
+    // Projection statistique du modèle (mode réel seulement)
+    const projections = await Promise.all(
+      notees.map((i) =>
+        modeReelActif()
+          ? lire<Projection>(
+              `/predict/${encodeURIComponent(i.trend.id)}`,
+            ).catch(() => null)
+          : null,
+      ),
+    );
     notees.forEach((item, k) => {
       const d = details[k];
-      if (d) appliquer(item, d);
+      if (d) appliquer(item, d, projections[k]);
     });
     if (etatDonnees.reelles.length) etatDonnees.source = 'data';
     // Mode réel : on retire du jeu de démonstration tout ce que le modèle data n'a pas fourni

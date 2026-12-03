@@ -217,6 +217,21 @@ export default function Tendance({ id }: { id: string | null }) {
         D'après {f.cas} cas comparables · confiance {f.confiance}. Une
         estimation, jamais une date précise.
       </span>
+      {t.projection && (
+        <span className="small muted">
+          Projection statistique du modèle, 13 semaines, tous marchés :{' '}
+          <b>
+            {t.projection.direction
+              ? {
+                  hausse: 'en hausse',
+                  declin: 'en déclin',
+                  plateau: 'stable',
+                }[t.projection.direction]
+              : 'non estimable'}
+          </b>{' '}
+          · fiabilité {t.projection.fiabilite}.
+        </span>
+      )}
     </div>
   );
   const V: Record<Verdict, string> = {

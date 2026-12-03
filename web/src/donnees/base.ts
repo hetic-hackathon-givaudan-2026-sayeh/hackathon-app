@@ -54,6 +54,11 @@ export type Tendance = {
     penalite: number;
   };
   confiance: { score: number; details: string[] };
+  // Mode réel : projection statistique du modèle data (tous marchés), à titre indicatif
+  projection?: {
+    direction: 'hausse' | 'declin' | 'plateau' | null;
+    fiabilite: string;
+  };
   signaux: number;
   sources: Source[];
   fenetre: {
