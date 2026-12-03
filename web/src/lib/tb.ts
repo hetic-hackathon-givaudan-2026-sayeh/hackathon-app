@@ -5,7 +5,7 @@ import {
   type Secteur,
   type Tendance,
 } from '../donnees/base';
-import { modeReelActif } from './modeReel';
+import { modeReelActif, seuilConfiance } from './modeReel';
 import { config, fenetre, rendezVous, toutes, type Config } from './tp';
 
 // Tendance principale et trouvaille de chaque édition de la newsletter.
@@ -14,9 +14,19 @@ export const EDITION: Record<Secteur, [string, string]> = {
   fragrance: ['osmanthus', 'hojicha'],
   beauty: ['tremella', 'yuzu'],
 };
+// Mode réel : classement des tendances du modèle data par score, celles qui passent le seuil de confiance d'abord
+const classees = () =>
+  toutes().sort(
+    (x, y) =>
+      Number(y.confiance.score >= seuilConfiance()) -
+        Number(x.confiance.score >= seuilConfiance()) ||
+      y.tds.score - x.tds.score,
+  );
+// Domaine de la tendance la mieux notée : c'est lui que la newsletter met en avant
+export const domaineVedette = (): Secteur | undefined => classees()[0]?.secteur;
 // Mode réel : la tendance du domaine la mieux notée par le modèle data, et en trouvaille la meilleure d'un autre domaine
 export function choixReel(d: Secteur): [string, string] {
-  const tri = toutes().sort((x, y) => y.tds.score - x.tds.score);
+  const tri = classees();
   const t = tri.find((x) => x.secteur === d) ?? tri[0];
   const b = tri.find((x) => x.secteur !== t?.secteur) ?? t;
   return [t?.id ?? '', b?.id ?? ''];
@@ -47,7 +57,11 @@ export type Contexte = {
 export function contexte(): Contexte {
   const c = config();
   const domaines: Secteur[] = c ? c.domaines : ['fragrance'];
-  const edition = domaines.find((d) => EDITION[d]) ?? 'fragrance';
+  // Mode réel : l'édition suit la tendance la mieux notée, quel que soit le domaine du profil
+  const edition =
+    (modeReelActif() ? domaineVedette() : undefined) ??
+    domaines.find((d) => EDITION[d]) ??
+    'fragrance';
   const rythme: Rythme = c && RYTHMES[c.rythme] ? c.rythme : 'quinzaine';
   return {
     c,
@@ -84,10 +98,10 @@ export const emergentes = (ctx: Contexte) =>
         monDomaine(ctx, b) - monDomaine(ctx, a) || b.tds.score - a.tds.score,
     );
 
-// Proposable : à proposer, avec assez de preuves (confiance d'au moins 70), et pas trop tard.
+// Proposable : à proposer, avec assez de preuves (confiance d'au moins 70, 50 en mode réel), et pas trop tard.
 export const proposable = (t: Tendance) =>
   t.rubrique === 'proposer' &&
-  t.confiance.score >= 70 &&
+  t.confiance.score >= seuilConfiance() &&
   fenetre(t).verdict !== 'trop_tard';
 
 // Tous les rapprochements d'un client : les proposables d'abord, puis par Opportunity Score.

@@ -12,7 +12,7 @@ import {
 import { SECTEURS, V3, type Tendance } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import * as TB from '../lib/tb';
-import { modeReelActif } from '../lib/modeReel';
+import { modeReelActif, seuilConfiance } from '../lib/modeReel';
 import { fenetre, fmtDelai, signe, useTP } from '../lib/tp';
 import bento from '../styles/tableau-bento.css?inline';
 import da from '../styles/da.css?inline';
@@ -44,7 +44,7 @@ function ligne(t: Tendance) {
         {modeReelActif() ? (
           <BadgeConfiance t={t} />
         ) : (
-          t.confiance.score < 70 && (
+          t.confiance.score < seuilConfiance() && (
             <span className="tb-preuves">
               Preuves insuffisantes · confiance {t.confiance.score} sur 100
             </span>

@@ -15,7 +15,7 @@ import {
 } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import { client, config, fenetre, fmtDelai, marquerLu, useTP } from '../lib/tp';
-import { choixReel } from '../lib/tb';
+import { choixReel, domaineVedette } from '../lib/tb';
 import feuille from '../styles/newsletter.css?inline';
 
 // ---------- Les photos, une par domaine (Wikimedia Commons) ----------
@@ -411,7 +411,9 @@ export default function Newsletter({ d: param }: { d: string | null }) {
   const [d, setD] = useState<Secteur>(() =>
     estSecteur(param)
       ? param
-      : (mesDomaines.find((x) => EDITIONS[x]) ?? 'fragrance'),
+      : ((modeReelActif() ? domaineVedette() : undefined) ??
+        mesDomaines.find((x) => EDITIONS[x]) ??
+        'fragrance'),
   );
 
   const E = edition(d);

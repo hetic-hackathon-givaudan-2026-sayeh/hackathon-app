@@ -8,6 +8,7 @@ import {
 } from '../composants';
 import { NOMS_PAYS, SECTEURS, type Client } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
+import { seuilConfiance } from '../lib/modeReel';
 import * as TB from '../lib/tb';
 import { client, fenetre, fmtDelai, rendezVous, useTP } from '../lib/tp';
 import bento from '../styles/tableau-bento.css?inline';
@@ -56,7 +57,7 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
     action = (
       <span className="tb-preuves">
         Preuves insuffisantes : confiance de {t.confiance.score} sur 100, pour
-        un seuil de 70.
+        un seuil de {seuilConfiance()}.
       </span>
     );
   return (

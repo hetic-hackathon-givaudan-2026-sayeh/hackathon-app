@@ -32,7 +32,7 @@ import {
   toutes,
   useTP,
 } from '../lib/tp';
-import { modeReelActif } from '../lib/modeReel';
+import { modeReelActif, seuilConfiance } from '../lib/modeReel';
 import da from '../styles/da.css?inline';
 
 type Zone =
@@ -183,7 +183,7 @@ export default function Tendance({ id }: { id: string | null }) {
               );
             })}
           </div>
-          {t.confiance.score >= 70 ? (
+          {t.confiance.score >= seuilConfiance() ? (
             <div className="banner">
               <span>{ICONES.info}</span>
               <div>
@@ -197,7 +197,7 @@ export default function Tendance({ id }: { id: string | null }) {
               <span>
                 <b>
                   Preuves insuffisantes : confiance de {t.confiance.score} sur
-                  100, pour un seuil de 70.
+                  100, pour un seuil de {seuilConfiance()}.
                 </b>{' '}
                 {t.confiance.details.join(' · ')}
               </span>

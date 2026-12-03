@@ -15,7 +15,7 @@ import {
   TENDANCES,
   type Tendance,
 } from '../donnees/base';
-import { modeReelActif } from '../lib/modeReel';
+import { modeReelActif, seuilConfiance } from '../lib/modeReel';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import * as TB from '../lib/tb';
 import {
@@ -53,7 +53,7 @@ const CLIENTS_VISIBLES = 3;
 const Preuves = ({ t }: { t: Tendance }) =>
   modeReelActif() ? (
     <BadgeConfiance t={t} />
-  ) : t.confiance.score < 70 ? (
+  ) : t.confiance.score < seuilConfiance() ? (
     <span className="tb-preuves">
       Preuves insuffisantes · confiance {t.confiance.score} sur 100
     </span>
@@ -357,10 +357,10 @@ export default function Tableau() {
                   {modeReelActif() ? (
                     <BadgeConfiance t={t} />
                   ) : (
-                    t.confiance.score < 70 && (
+                    t.confiance.score < seuilConfiance() && (
                       <span
                         className="tb-preuves"
-                        title={`Confiance de ${t.confiance.score} sur 100, pour un seuil de 70`}
+                        title={`Confiance de ${t.confiance.score} sur 100, pour un seuil de ${seuilConfiance()}`}
                       >
                         Preuves insuffisantes
                       </span>

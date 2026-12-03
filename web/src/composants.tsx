@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
-import { basculerMode, modeReelActif } from './lib/modeReel';
+import { basculerMode, modeReelActif, seuilConfiance } from './lib/modeReel';
 import { Lien } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
@@ -183,7 +183,7 @@ export function ChipLive({ court = true }: { court?: boolean }) {
 
 // Confiance du modèle data, toujours accompagnée de son étiquette quand elle est sous le seuil
 export function BadgeConfiance({ t }: { t: Tendance }) {
-  const faible = t.confiance.score < 70;
+  const faible = t.confiance.score < seuilConfiance();
   return (
     <span className={`badge-confiance${faible ? ' faible' : ''}`}>
       confiance {t.confiance.score} sur 100

@@ -28,3 +28,6 @@ export function basculerMode() {
   url.searchParams.set('reel', actif ? '0' : '1');
   location.href = url.toString();
 }
+
+// Preuves suffisantes : confiance d'au moins 70 sur 100. En mode réel (démo), 50 : on montre le meilleur score disponible.
+export const seuilConfiance = (): number => (actif ? 50 : 70);
