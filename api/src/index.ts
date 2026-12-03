@@ -1,5 +1,6 @@
 import express from 'express';
 import { Pool } from 'pg';
+import { preparerComptes, routesComptes } from './comptes.js';
 import { preparerTable, routesNewsletter } from './newsletter.js';
 
 // En dev, lit api/.env ; en production, l'hébergeur fournit les variables
@@ -289,6 +290,12 @@ server.get('/data-api/*chemin', async (req, res) => {
   }
   res.status(response.status).json(await response.json());
 });
+
+// --- Comptes légers : nom + e-mail, données persistées (voir comptes.ts) ---
+routesComptes(server, pool);
+preparerComptes(pool).catch((e: Error) =>
+  console.error('tables comptes non créées :', e.message),
+);
 
 // --- Newsletter par e-mail (voir newsletter.ts) ---
 routesNewsletter(server, pool);
