@@ -31,3 +31,6 @@ export function basculerMode() {
 
 // Preuves suffisantes : confiance d'au moins 70 sur 100. En mode réel (démo), 50 : on montre le meilleur score disponible.
 export const seuilConfiance = (): number => (actif ? 50 : 70);
+
+// Tendance validée : durabilité d'au moins 75. En mode réel (démo), 50 : on montre les produits qui performent le mieux.
+export const seuilValidee = (): number => (actif ? 50 : 75);

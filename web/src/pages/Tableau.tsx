@@ -116,7 +116,9 @@ export default function Tableau() {
               <span className="num">
                 Arrivée en {t.cible} · {fmtDelai(f)}
               </span>
-              <span>Marge de {fmtMarge(f)}</span>
+              <span>
+                {f.nonEstimee ? 'Marge non estimée' : `Marge de ${fmtMarge(f)}`}
+              </span>
               <span>
                 {f.cas} cas comparables · confiance {f.confiance}
               </span>

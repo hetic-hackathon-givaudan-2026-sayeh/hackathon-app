@@ -5,7 +5,7 @@ import {
   type Secteur,
   type Tendance,
 } from '../donnees/base';
-import { modeReelActif, seuilConfiance } from './modeReel';
+import { modeReelActif, seuilConfiance, seuilValidee } from './modeReel';
 import { config, fenetre, rendezVous, toutes, type Config } from './tp';
 
 // Tendance principale et trouvaille de chaque édition de la newsletter.
@@ -77,14 +77,14 @@ export function contexte(): Contexte {
 const monDomaine = (ctx: Contexte, t: Tendance) =>
   Number(ctx.domaines.includes(t.secteur));
 
-// Validées : score de durabilité d'au moins 75 (« Tendance validée » du moteur de la v3).
-// Le domaine du commercial d'abord, puis l'urgence du verdict, puis le score.
+// Validées : score de durabilité d'au moins 75 (« Tendance validée » du moteur de la v3), 50 en mode réel.
+// Le domaine du commercial d'abord (en mode réel, le meilleur score d'abord), puis l'urgence du verdict, puis le score.
 export const validees = (ctx: Contexte) =>
   toutes()
-    .filter((t) => t.tds.score >= 75)
+    .filter((t) => t.tds.score >= seuilValidee())
     .sort(
       (a, b) =>
-        monDomaine(ctx, b) - monDomaine(ctx, a) ||
+        (modeReelActif() ? 0 : monDomaine(ctx, b) - monDomaine(ctx, a)) ||
         RANG[fenetre(a).verdict] - RANG[fenetre(b).verdict] ||
         b.tds.score - a.tds.score,
     );
@@ -92,7 +92,10 @@ export const validees = (ctx: Contexte) =>
 // Mode réel : tout ce qui n'est pas validé, pour montrer chaque tendance du modèle avec sa confiance.
 export const emergentes = (ctx: Contexte) =>
   toutes()
-    .filter((t) => (modeReelActif() || t.tds.score >= 60) && t.tds.score < 75)
+    .filter(
+      (t) =>
+        (modeReelActif() || t.tds.score >= 60) && t.tds.score < seuilValidee(),
+    )
     .sort(
       (a, b) =>
         monDomaine(ctx, b) - monDomaine(ctx, a) || b.tds.score - a.tds.score,
