@@ -139,6 +139,13 @@ export type Fenetre = Tendance['fenetre'] & {
   verdict: Verdict;
 };
 // Même règle que la v3 : marge = délai estimé − cycle ; verdict sur la marge centrale.
+// Marge et verdict d'une fenêtre d'arrivée pour un cycle donné
+export function verdictPour(min: number, max: number, c: number) {
+  const centre = (min + max) / 2 - c;
+  const verdict: Verdict =
+    centre > 6 ? 'go' : centre >= 1 ? 'urgence' : 'trop_tard';
+  return { verdict, margeMin: min - c, margeMax: max - c };
+}
 export function fenetre(t: Tendance): Fenetre {
   const c = cycle();
   const { min, max } = t.fenetre;

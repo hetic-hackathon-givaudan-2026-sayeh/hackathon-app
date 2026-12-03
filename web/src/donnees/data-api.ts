@@ -230,6 +230,17 @@ function appliquer(item: ListItem, d: Detail, proj?: Projection | null) {
             fiabilite: proj.reliability ?? '—',
           }
         : undefined,
+    marches: reel
+      ? d.timing
+          .filter((x) => x.estimate.market !== 'ZZ')
+          .map((x) => ({
+            code: x.estimate.market,
+            min: x.estimate.analog_delay_low,
+            max: x.estimate.analog_delay_high,
+            cas: x.estimate.analog_case_count,
+            confiance: x.estimate.confidence_level,
+          }))
+      : undefined,
     signaux: d.weekly_signals.length,
     sources: base
       ? base.sources

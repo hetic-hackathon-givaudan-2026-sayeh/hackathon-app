@@ -54,6 +54,14 @@ export type Tendance = {
     penalite: number;
   };
   confiance: { score: number; details: string[] };
+  // Mode réel : fenêtre d'arrivée calculée par le modèle data, marché par marché
+  marches?: {
+    code: string;
+    min: number | null;
+    max: number | null;
+    cas: number;
+    confiance: string;
+  }[];
   // Mode réel : projection statistique du modèle data (tous marchés), à titre indicatif
   projection?: {
     direction: 'hausse' | 'declin' | 'plateau' | null;
