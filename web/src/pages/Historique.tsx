@@ -1,7 +1,13 @@
 import { Coque, ICONES, Pastille, PiedMaquette } from '../composants';
 import { photo, TENDANCES } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
-import { client, rendezVous, useTP, type RendezVous } from '../lib/tp';
+import {
+  client,
+  fmtDelai,
+  rendezVous,
+  useTP,
+  type RendezVous,
+} from '../lib/tp';
 import da from '../styles/da.css?inline';
 
 function carte(r: RendezVous) {
@@ -68,9 +74,8 @@ function carte(r: RendezVous) {
           <div style={{ display: 'grid', gap: 6 }}>
             <span className="kicker">Le temps</span>
             <p className="small">
-              Arrivée estimée en {t.cible} dans {t.fenetre.min} à{' '}
-              {t.fenetre.max} mois, d'après {t.fenetre.cas} cas comparables
-              (confiance {t.fenetre.confiance}).
+              Arrivée estimée en {t.cible} : {fmtDelai(t.fenetre)}, d'après{' '}
+              {t.fenetre.cas} cas comparables (confiance {t.fenetre.confiance}).
             </p>
           </div>
           <Lien className="lien-fleche small" href={`/tendance?t=${t.id}`}>

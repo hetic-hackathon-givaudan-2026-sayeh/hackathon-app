@@ -17,15 +17,7 @@ import {
   type Secteur,
 } from '../donnees/base';
 import { Lien, naviguer, useBody, useFeuilles } from '../lib/router';
-import {
-  client,
-  config,
-  connecte,
-  connecter,
-  deconnecter,
-  enregistrerConfig,
-  type Config,
-} from '../lib/tp';
+import { client, config, enregistrerConfig, type Config } from '../lib/tp';
 import da from '../styles/da.css?inline';
 
 const DOMAINES: Record<Secteur, string> = {
@@ -245,12 +237,6 @@ export default function Configuration() {
   const rechercheRef = useRef<HTMLInputElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
 
-  // Configuration déjà faite mais session fermée : on passe d'abord par la connexion.
-  useEffect(() => {
-    if (config() && !connecte())
-      naviguer('/connexion?suite=/configuration', true);
-  }, []);
-
   useEffect(() => {
     if (vue === 'etapes' && courante === 0)
       prenomRef.current?.focus({ preventScroll: true });
@@ -296,7 +282,6 @@ export default function Configuration() {
     }
     const final = { ...etat, prenom: etat.prenom.trim() };
     enregistrerConfig(final);
-    connecter();
     setEtat(final);
     setVue('resume');
     window.scrollTo({ top: 0 });
@@ -835,17 +820,14 @@ export default function Configuration() {
             className="btn"
             type="button"
             id="recevoir"
-            onClick={() => {
-              deconnecter();
-              naviguer('/newsletter');
-            }}
+            onClick={() => naviguer('/newsletter')}
           >
             Ouvrir ma première newsletter
           </button>
         </div>
         <p className="small muted">
-          Pour le test : ce bouton simule l'arrivée de l'email. Vous serez
-          déconnecté, comme si vous l'ouvriez plus tard depuis votre messagerie.
+          Pour le test : ce bouton ouvre la newsletter, comme si vous la
+          receviez par e-mail.
         </p>
       </section>
     );

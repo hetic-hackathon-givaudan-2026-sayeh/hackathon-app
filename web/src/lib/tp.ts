@@ -1,6 +1,8 @@
 // État du commercial (configuration, cycle, rendez-vous, connexion) et règles de calcul.
-// Tout reste dans le navigateur : rien n'est envoyé.
+// Gardé dans le navigateur ; avec un compte ouvert, clients, secteurs et rendez-vous sont aussi enregistrés côté API (compte.ts).
 import { useSyncExternalStore } from 'react';
+import { pousserConfig, pousserRdv, session } from './compte';
+import { modeReelActif } from './modeReel';
 import {
   CLIENTS,
   RYTHMES,
@@ -31,6 +33,8 @@ export type RendezVous = {
   marge: string;
   verdict: Verdict;
   cycle: number;
+  // Date prévue au format AAAA-MM-JJ (enregistrée avec le compte)
+  prevuIso?: string | null;
 };
 
 const EVT = 'tp-change';
@@ -58,40 +62,21 @@ function ecrire(cle: string, v: unknown) {
 }
 
 export const config = () => lire<Config | null>('tp-config', null);
-export const enregistrerConfig = (c: Config) => ecrire('tp-config', c);
+export const enregistrerConfig = (c: Config) => {
+  ecrire('tp-config', c);
+  pousserConfig(c);
+};
 export const cycle = () => lire('tp-cycle', 9);
 export const reglerCycle = (n: number) =>
   ecrire('tp-cycle', Math.max(3, Math.min(24, n)));
 export const rendezVous = () => lire<RendezVous[]>('tp-rdv', []);
-export const ecrireRendezVous = (l: RendezVous[]) => ecrire('tp-rdv', l);
-
-function session(action: (s: Storage) => void) {
-  try {
-    action(sessionStorage);
-  } catch {
-    /* idem */
-  }
-  signaler();
-}
-export const connecte = () => {
-  try {
-    return sessionStorage.getItem('tp-connecte') === 'oui';
-  } catch {
-    return false;
-  }
+export const ecrireRendezVous = (l: RendezVous[]) => {
+  ecrire('tp-rdv', l);
+  pousserRdv(l);
 };
-export const connecter = () => session((s) => s.setItem('tp-connecte', 'oui'));
-export const deconnecter = () => session((s) => s.removeItem('tp-connecte'));
 
-export function reinitialiser() {
-  try {
-    for (const cle of ['tp-config', 'tp-rdv', 'tp-cycle', 'tp-lu'])
-      localStorage.removeItem(cle);
-  } catch {
-    /* idem */
-  }
-  deconnecter();
-}
+// Connecté : un compte (nom + e-mail) est ouvert dans ce navigateur, voir compte.ts
+export const connecte = () => session() !== null;
 
 export const marquerLu = () => {
   try {
@@ -138,9 +123,24 @@ export type Fenetre = Tendance['fenetre'] & {
   verdict: Verdict;
 };
 // Même règle que la v3 : marge = délai estimé − cycle ; verdict sur la marge centrale.
+// Marge et verdict d'une fenêtre d'arrivée pour un cycle donné
+export function verdictPour(min: number, max: number, c: number) {
+  const centre = (min + max) / 2 - c;
+  const verdict: Verdict =
+    centre > 6 ? 'go' : centre >= 1 ? 'urgence' : 'trop_tard';
+  return { verdict, margeMin: min - c, margeMax: max - c };
+}
 export function fenetre(t: Tendance): Fenetre {
   const c = cycle();
   const { min, max } = t.fenetre;
+  if (t.fenetre.nonEstimee)
+    return {
+      ...t.fenetre,
+      cycle: c,
+      margeMin: 0,
+      margeMax: 0,
+      verdict: 'surveiller',
+    };
   const centre = (min + max) / 2 - c;
   let verdict: Verdict = 'trop_tard';
   if (centre > 6) verdict = 'go';
@@ -160,7 +160,14 @@ export function signe(v: number) {
   return '0';
 }
 export const fmtMarge = (f: Fenetre) =>
-  `${signe(f.margeMin)} à ${signe(f.margeMax)} mois`;
+  f.nonEstimee
+    ? 'non estimée'
+    : `${signe(f.margeMin)} à ${signe(f.margeMax)} mois`;
+// « 4 à 8 mois », ou la raison donnée par le modèle data quand il n'a pas pu estimer
+export const fmtDelai = (f: Tendance['fenetre']) =>
+  f.nonEstimee
+    ? `Fenêtre non estimée · ${f.nonEstimee.toLowerCase()}`
+    : `${f.min} à ${f.max} mois`;
 
 // Clients du portefeuille rapprochés d'une tendance. Sans configuration : les trois clients Fragrance.
 export function clientsConcernes(t: Tendance) {
@@ -169,8 +176,11 @@ export function clientsConcernes(t: Tendance) {
   return t.matching.filter((m) => portefeuille.includes(m.client));
 }
 export const clientsImportes = () => config()?.importes ?? [];
+// Mode réel : les clients de la maquette restent, étiquetés comme fictifs
+const fictif = (c: Client): Client =>
+  modeReelActif() ? { ...c, nom: `${c.nom} (client fictif)` } : c;
 export const client = (id: string): Client =>
-  CLIENTS.find((c) => c.id === id) ??
+  ((c) => c && fictif(c))(CLIENTS.find((c) => c.id === id)) ??
   clientsImportes().find((c) => c.id === id) ?? {
     id,
     nom: id,

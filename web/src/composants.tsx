@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { V3 } from './donnees/base';
+import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
-import { Lien } from './lib/router';
+import { basculerMode, modeReelActif, seuilConfiance } from './lib/modeReel';
+import { quitter, session } from './lib/compte';
+import { Lien, naviguer } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
 // Fleur des sources de la v3 : huit pétales, un par type de source.
@@ -146,15 +148,25 @@ export const ICONES = {
 };
 
 export function ChipLive({ court = true }: { court?: boolean }) {
+  const reel = modeReelActif() && etatDonnees.source === 'data';
+  const horsLigne = modeReelActif() && etatDonnees.source !== 'data';
   // Scores du modèle data pour une partie des tendances, le reste vient du jeu de démonstration
-  const long =
-    etatDonnees.source === 'data'
-      ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
-      : etatDonnees.calculees
-        ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
-        : 'Données simulées (jeu de démonstration)';
-  const brefs =
-    etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
+  const long = reel
+    ? 'Toutes les tendances du modèle data · confiance affichée'
+    : horsLigne
+      ? 'Modèle data injoignable · jeu de démonstration affiché'
+      : etatDonnees.source === 'data'
+        ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
+        : etatDonnees.calculees
+          ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
+          : 'Données simulées (jeu de démonstration)';
+  const brefs = reel
+    ? 'Modèle data'
+    : horsLigne
+      ? 'Démonstration'
+      : etatDonnees.source === 'data'
+        ? 'Modèle data'
+        : 'Données simulées';
   return (
     <span className="chip-live">
       <span className="pip" />
@@ -167,6 +179,49 @@ export function ChipLive({ court = true }: { court?: boolean }) {
         long
       )}
     </span>
+  );
+}
+
+// Confiance du modèle data, toujours accompagnée de son étiquette quand elle est sous le seuil
+export function BadgeConfiance({ t }: { t: Tendance }) {
+  const faible = t.confiance.score < seuilConfiance();
+  return (
+    <span className={`badge-confiance${faible ? ' faible' : ''}`}>
+      confiance {t.confiance.score} sur 100
+      {faible && <b> · confiance faible · à valider</b>}
+    </span>
+  );
+}
+
+// Bouton discret, en coin : bascule entre les données du modèle et la maquette d'origine
+export function BoutonMode() {
+  const reel = modeReelActif();
+  return (
+    <button
+      type="button"
+      onClick={basculerMode}
+      title={reel ? 'Passer à la maquette' : 'Passer aux données du modèle'}
+      aria-label={
+        reel ? 'Passer à la maquette' : 'Passer aux données du modèle'
+      }
+      style={{
+        position: 'fixed',
+        right: 8,
+        bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+        zIndex: 999,
+        padding: '4px 6px',
+        border: 0,
+        background: 'transparent',
+        font: '10px/1 monospace',
+        color: '#888',
+        opacity: 0.35,
+        cursor: 'pointer',
+      }}
+      onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
+      onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.35')}
+    >
+      {reel ? '● réel' : '○ maquette'}
+    </button>
   );
 }
 
@@ -293,12 +348,38 @@ export function Coque({
       <div className="main">
         <header className="topbar" id="topbar">
           <span className="kicker">{kicker}</span>
+          <CompteCourant />
         </header>
         <main className={classeContenu} id={idContenu}>
           {children}
         </main>
       </div>
     </div>
+  );
+}
+
+// Compte ouvert dans ce navigateur, et de quoi en changer (vide les données locales)
+function CompteCourant() {
+  const s = session();
+  if (!s) return null;
+  return (
+    <span
+      className="small muted"
+      style={{ marginLeft: 'auto', display: 'inline-flex', gap: 10 }}
+    >
+      <span title={s.email}>{s.nom}</span>
+      <button
+        type="button"
+        className="btn lien"
+        style={{ padding: 0, height: 'auto' }}
+        onClick={() => {
+          quitter();
+          naviguer('/connexion', true);
+        }}
+      >
+        Changer d'utilisateur
+      </button>
+    </span>
   );
 }
 

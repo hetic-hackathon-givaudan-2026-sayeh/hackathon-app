@@ -1,24 +1,43 @@
+import { useState, type FormEvent } from 'react';
 import { LogoPulse } from '../composants';
+import { ouvrirSession } from '../lib/compte';
 import { naviguer, useBody, useFeuilles } from '../lib/router';
-import { connecter } from '../lib/tp';
 import da from '../styles/da.css?inline';
 
 export default function Connexion({ suite }: { suite: string | null }) {
   useFeuilles([da]);
   useBody('', 'Connexion · TrendPulse');
+  const [nom, setNom] = useState('');
+  const [email, setEmail] = useState('');
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
 
-  const continuer = () => {
-    connecter();
-    // Seules les pages de l'application sont acceptées comme destination.
-    const sure =
-      suite && /^\/[a-z-]+(\?[a-z]=[a-z-]+)?$/.test(suite) ? suite : '/tableau';
-    naviguer(sure, true);
-  };
+  async function continuer(e: FormEvent) {
+    e.preventDefault();
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      await ouvrirSession(nom.trim(), email.trim());
+      // Seules les pages de l'application sont acceptées comme destination.
+      const sure =
+        suite && /^\/[a-z-]+(\?[a-z]=[a-z-]+)?$/.test(suite)
+          ? suite
+          : '/tableau';
+      naviguer(sure, true);
+    } catch (err) {
+      setErreur(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Connexion impossible pour le moment.',
+      );
+      setEnvoi(false);
+    }
+  }
 
   return (
     <main className="centre connexion-page">
       <section className="connexion">
-        <div className="carte-blanche">
+        <form className="carte-blanche" onSubmit={continuer}>
           <span id="logo">
             <LogoPulse taille={48} />
           </span>
@@ -27,23 +46,55 @@ export default function Connexion({ suite }: { suite: string | null }) {
             Connectez-vous pour continuer
           </h1>
           <p className="muted">
-            Vos clients et le détail des tendances ne s'affichent qu'une fois
-            connecté.
+            Votre nom et votre e-mail suffisent : vos clients, vos secteurs et
+            vos rendez-vous sont retrouvés à chaque connexion.
           </p>
+          <div className="champ">
+            <label htmlFor="cx-nom">Votre nom</label>
+            <input
+              className="saisie"
+              id="cx-nom"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={100}
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+            />
+          </div>
+          <div className="champ">
+            <label htmlFor="cx-email">Votre e-mail</label>
+            <input
+              className="saisie"
+              id="cx-email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          {erreur && (
+            <p role="alert" className="small" style={{ color: '#b3261e' }}>
+              {erreur}
+            </p>
+          )}
           <button
             className="btn"
-            type="button"
+            type="submit"
             id="connexion"
+            disabled={envoi}
             style={{ width: '100%', height: 46 }}
-            onClick={continuer}
           >
-            Se connecter avec mon compte d'entreprise
+            {envoi ? 'Connexion…' : 'Continuer'}
           </button>
           <p className="small muted">
-            Bienvenue. Nouvelle journée, nouvelle opportunité de marquer le
-            monde.
+            Version de démonstration : l'identification par nom et e-mail, sans
+            mot de passe, n'est pas une connexion sécurisée. Toute personne qui
+            connaît votre e-mail peut retrouver vos données.
           </p>
-        </div>
+        </form>
       </section>
     </main>
   );
