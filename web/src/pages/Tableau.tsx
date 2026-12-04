@@ -296,7 +296,7 @@ export default function Tableau() {
                   {fait && (
                     <span className="tb-statut p-validee">
                       <i aria-hidden="true" />
-                      Rendez-vous déclaré
+                      Proposé
                     </span>
                   )}
                 </span>
@@ -458,14 +458,14 @@ export default function Tableau() {
         >
           <div className="tb-entete">
             <Titre id="h-rdv" href="/historique">
-              Mes rendez-vous
+              Mes propositions
             </Titre>
           </div>
           <span className="score-big num">{rdvs.length}</span>
           <span className="stat-txt">
             {rdvs.length > 1
-              ? 'rendez-vous déclarés ce mois-ci'
-              : 'rendez-vous déclaré ce mois-ci'}
+              ? 'propositions ce mois-ci'
+              : 'proposition ce mois-ci'}
           </span>
           {tDernier && (
             <span className="dernier">

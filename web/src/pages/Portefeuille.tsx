@@ -26,7 +26,7 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
       <>
         <span className="tb-fait">
           {ICONES.check}
-          Rendez-vous déclaré le {fait.declare}
+          Proposé le {fait.declare}
           {fait.prevu ? `, prévu le ${fait.prevu}` : ''}
         </span>
         <Lien className="lien-fleche" href="/historique">
@@ -38,7 +38,7 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
     action = (
       <>
         <Lien className="btn sm" href={`/tendance?t=${t.id}#clients`}>
-          Prendre rendez-vous
+          Proposer
         </Lien>
         <span className="muted">
           Arrivée en {t.cible} · {fmtDelai(f)} · {f.cas} cas comparables ·
@@ -146,8 +146,8 @@ export default function Portefeuille() {
                 <b>
                   {ids.length} client{ids.length > 1 ? 's' : ''}
                 </b>{' '}
-                · {avecPiste} avec une piste à proposer · {rdv} rendez-vous
-                déclaré{rdv > 1 ? 's' : ''}
+                · {avecPiste} avec une piste à proposer · {rdv} proposition
+                {rdv > 1 ? 's' : ''}
               </>
             ) : (
               'Votre portefeuille est vide.'

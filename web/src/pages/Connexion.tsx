@@ -47,7 +47,7 @@ export default function Connexion({ suite }: { suite: string | null }) {
           </h1>
           <p className="muted">
             Votre nom et votre e-mail suffisent : vos clients, vos secteurs et
-            vos rendez-vous sont retrouvés à chaque connexion.
+            vos propositions sont retrouvées à chaque connexion.
           </p>
           <div className="champ">
             <label htmlFor="cx-nom">Votre nom</label>
