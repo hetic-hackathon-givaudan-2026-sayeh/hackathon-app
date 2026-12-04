@@ -329,7 +329,7 @@ export default function Tendance({ id }: { id: string | null }) {
       <>
         <div className="cl-action">
           {tropTard ? (
-            <span className="cl-etat">Trop tard : pas de rendez-vous</span>
+            <span className="cl-etat">Trop tard : pas de proposition</span>
           ) : (
             <button
               className="btn"
@@ -339,13 +339,11 @@ export default function Tendance({ id }: { id: string | null }) {
                 setZones((z) => ({ ...z, [idClient]: { etat: 'form' } }))
               }
             >
-              Prendre rendez-vous
+              Proposer
             </button>
           )}
           {deja && zone?.etat !== 'ok' && (
-            <span className="small muted">
-              Rendez-vous déjà déclaré le {deja.declare}
-            </span>
+            <span className="small muted">Déjà proposé le {deja.declare}</span>
           )}
         </div>
         <div className="zone-rdv" aria-live="polite">
@@ -364,13 +362,13 @@ export default function Tendance({ id }: { id: string | null }) {
           {zone?.etat === 'ok' && (
             <div className="retour-ok">
               <b>
-                Rendez-vous déclaré avec {cl.nom}
+                Proposé à {cl.nom}
                 {zone.prevu ? `, prévu le ${zone.prevu}` : ''}.
               </b>
               <span>
-                Il est dans vos rendez-vous, avec de quoi le préparer.{' '}
+                C'est dans vos propositions, avec de quoi la préparer.{' '}
                 <Lien className="lien-fleche" href="/historique">
-                  Voir mes rendez-vous
+                  Voir mes propositions
                 </Lien>
               </span>
             </div>
@@ -378,13 +376,13 @@ export default function Tendance({ id }: { id: string | null }) {
           {zone?.etat === 'deja' && (
             <div className="retour-alerte">
               <b>
-                Vous avez déjà déclaré un rendez-vous avec {cl.nom} sur cette
-                tendance, le {zone.declare}.
+                Vous avez déjà proposé cette tendance à {cl.nom}, le{' '}
+                {zone.declare}.
               </b>
               <span>
-                Il n'est compté qu'une fois.{' '}
+                Elle n'est comptée qu'une fois.{' '}
                 <Lien className="lien-fleche" href="/historique">
-                  Voir mes rendez-vous
+                  Voir mes propositions
                 </Lien>
               </span>
             </div>
@@ -493,7 +491,7 @@ export default function Tendance({ id }: { id: string | null }) {
             Avec un cycle de {cycle()} mois, il est trop tard{' '}
             {dans(ref?.code ?? 'FR')}.
           </b>{' '}
-          Le cycle dépasse le délai estimé : pas de rendez-vous sur cette
+          Le cycle dépasse le délai estimé : pas de proposition sur cette
           tendance. La compatibilité de vos clients reste consultable.
         </div>
       </div>
@@ -601,7 +599,7 @@ export default function Tendance({ id }: { id: string | null }) {
                                 }));
                               }}
                             >
-                              Prendre rendez-vous
+                              Proposer
                             </button>
                           )}
                         </span>
@@ -731,7 +729,7 @@ function FormRdv({
         <input ref={ref} type="date" name="date" />
       </label>
       <button className="btn" type="submit">
-        Déclarer le rendez-vous
+        Déclarer la proposition
       </button>
       <button className="btn ghost" type="button" onClick={onAnnuler}>
         Annuler

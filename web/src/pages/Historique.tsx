@@ -265,7 +265,7 @@ export default function Historique() {
           <span>{ICONES.info}</span>
           <div>
             <b>Aucune proposition pour l'instant.</b> Ouvrez une tendance à
-            proposer, puis « Prendre rendez-vous » à côté du client choisi.{' '}
+            proposer, puis « Proposer » à côté du client choisi.{' '}
             <Lien className="lien-fleche" href="/tableau">
               Aller au tableau de bord
             </Lien>
