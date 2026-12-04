@@ -1,7 +1,8 @@
-import { type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Coque, ICONES, PiedMaquette } from '../composants';
 import { photo, TENDANCES } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
+import * as TB from '../lib/tb';
 import {
   aujourdhui,
   client,
@@ -154,8 +155,55 @@ function carte(r: RendezVous, changer: (r: RendezVous, s: StatutProp) => void) {
 
 export default function Historique() {
   useTP();
+  const ctx = TB.contexte();
   useFeuilles([da, bento]);
-  useBody('', 'Mes propositions · TrendPulse');
+  useBody(
+    `page-verre page-tableau theme-${ctx.edition}`,
+    'Mes propositions · TrendPulse',
+  );
+
+  // Fond de verre à défilement lent, comme le tableau de bord (même famille page-tableau).
+  useEffect(() => {
+    const fond = document.createElement('div');
+    fond.className = 'verre-fond';
+    fond.setAttribute('aria-hidden', 'true');
+    document.body.prepend(fond);
+    const calme = matchMedia('(prefers-reduced-motion: reduce)');
+    let attente = false;
+    let hauteur = 0;
+    const placer = () => {
+      attente = false;
+      const k = calme.matches ? 1 : 0.5;
+      const h = Math.ceil(
+        innerHeight +
+          k * Math.max(0, document.documentElement.scrollHeight - innerHeight) +
+          40,
+      );
+      if (h !== hauteur) {
+        hauteur = h;
+        fond.style.height = `${h}px`;
+      }
+      fond.style.transform = `translate3d(0, ${(-k * scrollY).toFixed(1)}px, 0)`;
+    };
+    const demander = () => {
+      if (!attente) {
+        attente = true;
+        requestAnimationFrame(placer);
+      }
+    };
+    addEventListener('scroll', demander, { passive: true });
+    addEventListener('resize', demander);
+    const ro = new ResizeObserver(demander);
+    ro.observe(document.body);
+    demander();
+    return () => {
+      removeEventListener('scroll', demander);
+      removeEventListener('resize', demander);
+      ro.disconnect();
+      fond.remove();
+    };
+  }, []);
+
   const liste = rendezVous().filter((r) => TENDANCES[r.t]);
   const nbValidees = liste.filter((r) => statutDe(r) === 'validee').length;
 
