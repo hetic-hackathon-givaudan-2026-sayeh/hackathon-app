@@ -116,7 +116,7 @@ export default function Portefeuille() {
   useFeuilles([da, bento]);
   useBody(
     `page-verre page-portefeuille theme-${ctx.edition}${pret ? ' tb-pret' : ''}`,
-    'Mon portefeuille · TrendPulse (maquette de test)',
+    'Mon portefeuille · TrendPulse',
   );
   const ids = ctx.portefeuille;
   const domaines = (ctx.c ? ctx.c.domaines : ['fragrance' as const])

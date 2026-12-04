@@ -85,7 +85,7 @@ export default function Radar() {
   useFeuilles([da, bento]);
   useBody(
     `page-verre page-radar theme-${ctx.edition}${pret ? ' tb-pret' : ''}`,
-    'Live Trend Radar · TrendPulse (maquette de test)',
+    'Live Trend Radar · TrendPulse',
   );
   const [filtre, setFiltre] = useState<Record<Cle, string>>({
     secteur: 'tous',

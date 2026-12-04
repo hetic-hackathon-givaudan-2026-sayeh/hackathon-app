@@ -25,6 +25,8 @@ export type Config = {
   rythme: Rythme;
 };
 
+// Réponse du commercial à une proposition
+export type StatutProp = 'envoyee' | 'validee' | 'refusee';
 export type RendezVous = {
   t: string;
   client: string;
@@ -35,6 +37,9 @@ export type RendezVous = {
   cycle: number;
   // Date prévue au format AAAA-MM-JJ (enregistrée avec le compte)
   prevuIso?: string | null;
+  // Statut de la proposition et date de la réponse du commercial
+  statut?: StatutProp;
+  reponseLe?: string | null;
 };
 
 const EVT = 'tp-change';

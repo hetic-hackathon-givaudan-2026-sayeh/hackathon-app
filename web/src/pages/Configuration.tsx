@@ -216,7 +216,7 @@ type Import =
 
 export default function Configuration() {
   useFeuilles([da]);
-  useBody('', 'Configurer ma veille · TrendPulse (maquette de test)');
+  useBody('', 'Configurer ma veille · TrendPulse');
 
   const [etat, setEtat] = useState<Config>(() => ({
     ...VIDE,

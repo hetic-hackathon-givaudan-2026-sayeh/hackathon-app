@@ -1,48 +1,84 @@
-import { Coque, ICONES, Pastille, PiedMaquette } from '../composants';
+import { type CSSProperties } from 'react';
+import { Coque, ICONES, PiedMaquette } from '../composants';
 import { photo, TENDANCES } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import {
+  aujourdhui,
   client,
+  ecrireRendezVous,
   fmtDelai,
   rendezVous,
   useTP,
   type RendezVous,
+  type StatutProp,
 } from '../lib/tp';
 import da from '../styles/da.css?inline';
+import bento from '../styles/tableau-maquette.css?inline';
 
-function carte(r: RendezVous) {
+const COLONNES: {
+  statut: StatutProp;
+  titre: string;
+  cls: string;
+  note?: string;
+}[] = [
+  {
+    statut: 'envoyee',
+    titre: 'Envoyées',
+    cls: 'p-envoyee',
+    note: 'Sans réponse du commercial pour le moment.',
+  },
+  { statut: 'validee', titre: 'Validées', cls: 'p-validee' },
+  { statut: 'refusee', titre: 'Refusées', cls: 'p-refusee' },
+];
+
+const statutDe = (r: RendezVous): StatutProp => r.statut ?? 'envoyee';
+
+function ligneQuand(r: RendezVous): string {
+  const envoye = `Envoyée le ${r.declare}`;
+  const st = statutDe(r);
+  if (st === 'validee') return `${envoye}, validée le ${r.reponseLe ?? '—'}`;
+  if (st === 'refusee') return `${envoye}, refusée le ${r.reponseLe ?? '—'}`;
+  return `${envoye}, en attente de réponse`;
+}
+
+const btnStyle: CSSProperties = {
+  font: 'inherit',
+  fontSize: 12.5,
+  fontWeight: 700,
+  padding: '6px 12px',
+  borderRadius: 999,
+  border: '1px solid var(--trait, #e6e6ec)',
+  background: 'transparent',
+  color: 'var(--ink-2, #5b5b6b)',
+  cursor: 'pointer',
+};
+
+function carte(r: RendezVous, changer: (r: RendezVous, s: StatutProp) => void) {
   const t = TENDANCES[r.t];
   const cl = client(r.client);
   const m = t.matching.find((x) => x.client === r.client);
+  const st = statutDe(r);
   return (
-    <article className="rdv-card" key={`${r.t}-${r.client}`}>
+    <article className="prop-carte" key={`${r.t}-${r.client}`}>
       <div className="haut">
-        <div className="row" style={{ gap: 14 }}>
-          <div
-            className="photo"
-            style={{ width: 56, height: 56, borderRadius: 14 }}
-          >
-            <img src={photo(t)} alt="" style={{ objectPosition: t.pos }} />
-          </div>
-          <div className="stack" style={{ gap: 2 }}>
-            <span className="h3">
-              {t.nom} · {cl.nom}
-            </span>
-            <span className="small muted">{cl.type}</span>
-          </div>
+        <div className="photo">
+          <img src={photo(t)} alt="" style={{ objectPosition: t.pos }} />
         </div>
-        <Pastille cle={r.verdict} />
+        <div className="ident">
+          <Lien className="nom" href={`/tendance?t=${t.id}`}>
+            {t.nom}
+          </Lien>
+          <span className="small muted">
+            {cl.nom} · {cl.type}
+          </span>
+        </div>
       </div>
-      <p className="small" style={{ color: 'var(--ink-2)' }}>
-        Déclaré le {r.declare}
-        {r.prevu ? ` · rendez-vous prévu le ${r.prevu}` : ''} · marge de{' '}
-        {r.marge} au moment de la déclaration (cycle de {r.cycle} mois)
-      </p>
+      <p className="small quand">{ligneQuand(r)}</p>
       <details>
-        <summary>Préparer ce rendez-vous</summary>
+        <summary>Ce que vous avez proposé</summary>
         <div className="prep">
           <div style={{ display: 'grid', gap: 6 }}>
-            <span className="kicker">Ce que vous pouvez lui dire</span>
+            <span className="kicker">La piste</span>
             <p>
               {t.quoi} {t.pourquoi}
             </p>
@@ -83,57 +119,111 @@ function carte(r: RendezVous) {
           </Lien>
         </div>
       </details>
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        {st !== 'validee' && (
+          <button
+            type="button"
+            style={btnStyle}
+            onClick={() => changer(r, 'validee')}
+          >
+            Marquer validée
+          </button>
+        )}
+        {st !== 'refusee' && (
+          <button
+            type="button"
+            style={btnStyle}
+            onClick={() => changer(r, 'refusee')}
+          >
+            Refusée
+          </button>
+        )}
+        {st !== 'envoyee' && (
+          <button
+            type="button"
+            style={btnStyle}
+            onClick={() => changer(r, 'envoyee')}
+          >
+            Remettre en attente
+          </button>
+        )}
+      </div>
     </article>
   );
 }
 
 export default function Historique() {
   useTP();
-  useFeuilles([da]);
-  useBody('', 'Mes rendez-vous · TrendPulse (maquette de test)');
+  useFeuilles([da, bento]);
+  useBody('', 'Mes propositions · TrendPulse');
   const liste = rendezVous().filter((r) => TENDANCES[r.t]);
+  const nbValidees = liste.filter((r) => statutDe(r) === 'validee').length;
+
+  function changer(r: RendezVous, statut: StatutProp) {
+    const maj = rendezVous().map((x) =>
+      x.t === r.t && x.client === r.client
+        ? {
+            ...x,
+            statut,
+            reponseLe: statut === 'envoyee' ? null : aujourdhui(),
+          }
+        : x,
+    );
+    ecrireRendezVous(maj);
+  }
 
   return (
-    <Coque actif="historique" kicker="Mes rendez-vous">
+    <Coque actif="historique" kicker="Mes propositions">
       <section className="hero">
         <div style={{ display: 'grid', gap: 14 }}>
-          <span className="kicker">Mes rendez-vous</span>
           <h1 className="display">Les pistes que vous portez.</h1>
           <p className="lead">
-            Les rendez-vous déclarés depuis TrendPulse. Chacun ne compte qu'une
-            fois. Ouvrez-en un pour le préparer.
+            Les tendances que vous avez proposées aux commerciaux, et leur
+            réponse. Chaque proposition ne compte qu'une fois.
           </p>
         </div>
-        <div className="aura aura-pulse hero-carte">
+        <div className="hero-carte tb-verre">
           <div className="stat">
-            <span className="score-big num" id="nb">
-              {liste.length}
-            </span>
-            <span className="kicker" id="txt">
-              {liste.length > 1
-                ? 'rendez-vous déclarés ce mois-ci'
-                : 'rendez-vous déclaré ce mois-ci'}
+            <span className="score-big num">{nbValidees}</span>
+            <span className="kicker">
+              {nbValidees > 1 ? 'propositions validées' : 'proposition validée'}
             </span>
           </div>
         </div>
       </section>
-      <section id="liste" style={{ display: 'grid', gap: 12 }}>
-        {liste.length ? (
-          liste.slice().reverse().map(carte)
-        ) : (
-          <div className="banner">
-            <span>{ICONES.info}</span>
-            <div>
-              <b>Aucun rendez-vous déclaré pour l'instant.</b> Ouvrez une
-              tendance à proposer, puis « Prendre rendez-vous » à côté du client
-              choisi.{' '}
-              <Lien className="lien-fleche" href="/tableau">
-                Aller au tableau de bord
-              </Lien>
-            </div>
+
+      {liste.length ? (
+        <section
+          className="prop-tableau"
+          aria-label="Mes propositions, selon la réponse du commercial"
+        >
+          {COLONNES.map((col) => {
+            const cartes = liste.filter((r) => statutDe(r) === col.statut);
+            return (
+              <section className="prop-colonne tb-verre" key={col.statut}>
+                <h2 className={`prop-titre ${col.cls}`}>
+                  <i aria-hidden="true" />
+                  {col.titre}
+                  <span className="num">{cartes.length}</span>
+                </h2>
+                {col.note ? <p className="prop-note">{col.note}</p> : null}
+                {cartes.map((r) => carte(r, changer))}
+              </section>
+            );
+          })}
+        </section>
+      ) : (
+        <div className="banner">
+          <span>{ICONES.info}</span>
+          <div>
+            <b>Aucune proposition pour l'instant.</b> Ouvrez une tendance à
+            proposer, puis « Prendre rendez-vous » à côté du client choisi.{' '}
+            <Lien className="lien-fleche" href="/tableau">
+              Aller au tableau de bord
+            </Lien>
           </div>
-        )}
-      </section>
+        </div>
+      )}
       <PiedMaquette />
     </Coque>
   );

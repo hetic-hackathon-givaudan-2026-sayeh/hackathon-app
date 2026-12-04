@@ -101,7 +101,7 @@ export default function Tableau() {
   useFeuilles([da, bento]);
   useBody(
     `page-verre page-tableau theme-${ctx.edition}${pret ? ' tb-pret' : ''}`,
-    'Tableau de bord · TrendPulse (maquette de test)',
+    'Tableau de bord · TrendPulse',
   );
 
   const [idPrincipale, idTrouvaille] = ctx.newsletter;

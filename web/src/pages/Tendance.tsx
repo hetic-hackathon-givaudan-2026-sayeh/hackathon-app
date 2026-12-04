@@ -76,7 +76,7 @@ export default function Tendance({ id }: { id: string | null }) {
   useFeuilles([da, fiche]);
   const t = (id && TENDANCES[id]) || TENDANCES.osmanthus || toutes()[0];
   const v3 = V3.tendances[t.id];
-  useBody('', `${t.nom} · TrendPulse (maquette de test)`);
+  useBody('', `${t.nom} · TrendPulse`);
   const [zones, setZones] = useState<Record<string, Zone>>({});
   const [marche, setMarche] = useState<Marche>();
   const [ouvert, setOuvert] = useState<string | null>(null);
