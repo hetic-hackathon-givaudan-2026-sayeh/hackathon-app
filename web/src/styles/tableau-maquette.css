@@ -1,0 +1,2283 @@
+/* Tableau de bord en bento · 1er décembre 2026. Chargé après da.css, par tableau.html, radar.html
+   (Live Trend Radar), portefeuille.html (Mon portefeuille) et client.html (fiche client), qui
+   partagent le verre et le fond. Reprend les jetons et les composants de la v3 (skill
+   trendpulse-da) : photo teintée, scores. Mise en page validée par Gianni : variante « mosaïque ».
+   Version « liquid glass » : tuiles de verre translucide (flou, saturation, liseré lumineux, reflet
+   qui suit la souris) posées sur un fond flou aux couleurs du domaine du commercial, qui défile en parallaxe
+   (variables --t-* des thèmes de da.css, posées sur <body> par tableau.html). */
+
+/* ---------- Page ---------- */
+@media (min-width: 861px) {
+  .page-verre.page-tableau .topbar {
+    padding: 14px 36px 0;
+  }
+  .page-tableau .contenu.tb {
+    max-width: 1240px;
+    padding: 10px 36px 40px;
+  }
+}
+/* La colonne de la page ne dépasse jamais l'écran : les filtres trop larges défilent dans leur barre. */
+.page-tableau .contenu.tb {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Fond flou : des taches réparties sur toute la hauteur de la page, dans les nuances de la seule teinte du
+   domaine (--t-fort et --t-doux de da.css ; le rose et l'abricot essayés le 2 décembre 2026 ont été écartés).
+   L'élément .verre-fond est posé par tableau-commun.js, qui le fait défiler moins vite que la page : le verre
+   passe sur des nuances qui changent au fil du défilement. */
+.page-tableau .verre-fond {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  background-repeat: repeat-y;
+  background-size: 100% 1500px;
+  background-image:
+    radial-gradient(
+      66% 22% at 10% 16.7%,
+      color-mix(in srgb, var(--t-fort, #8f6cf0) 22%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      62% 22% at 90% 50%,
+      var(--t-doux, #e2d8fb) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      66% 22% at 18% 83.3%,
+      color-mix(in srgb, var(--t-fort, #8f6cf0) 14%, transparent) 0%,
+      transparent 70%
+    );
+}
+
+.page-tableau .tb-tete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+.page-tableau .tb-titre {
+  font-size: clamp(26px, 2.5vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.page-tableau .tb-sous-titre {
+  font-size: 15px;
+  color: var(--muted);
+}
+.page-tableau .tb-sous-titre b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ---------- Verre ---------- */
+/* Verre « liquide » (2 décembre 2026) : reflet en haut de la plaque, lumière qui la traverse par le bas,
+   arêtes lumineuses en haut et en bas. Assez opaque pour que la couleur du fond ne gêne pas la lecture. */
+.page-tableau .tb-verre {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(255, 255, 255, 0) 34%
+    ),
+    linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.64) 100%
+    );
+  -webkit-backdrop-filter: blur(24px) saturate(150%) brightness(1.03);
+  backdrop-filter: blur(24px) saturate(150%) brightness(1.03);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -22px 34px -26px rgba(255, 255, 255, 0.85),
+    0 1px 2px color-mix(in srgb, var(--t-profond, #261a52) 6%, transparent),
+    0 16px 40px color-mix(in srgb, var(--t-profond, #261a52) 12%, transparent);
+}
+/* Liseré lumineux, plus vif en haut à gauche, comme la lumière sur un verre bombé */
+.page-tableau .tb-verre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.38) 24%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0.3) 76%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* Reflet qui suit la souris (position posée par tableau.html), derrière le texte */
+.page-tableau .tb-verre::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s var(--sortie);
+  background: radial-gradient(
+    260px circle at var(--mx, 30%) var(--my, 0%),
+    rgba(255, 255, 255, 0.55),
+    transparent 65%
+  );
+}
+@media (hover: hover) {
+  .page-tableau .tb-verre:hover::before {
+    opacity: 1;
+  }
+}
+/* Verre teinté : les deux blocs colorés, dans la teinte du domaine */
+.page-tableau .tb-teinte {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--t-clair) 80%, transparent) 0%,
+    color-mix(in srgb, var(--t-doux) 55%, transparent) 100%
+  );
+}
+
+/* ---------- Grille ---------- */
+.page-tableau .tb-grille {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: 'val val val pf' 'sur sur nl prop';
+}
+.page-tableau .tb-validees {
+  grid-area: val;
+}
+.page-tableau .tb-portefeuille {
+  grid-area: pf;
+}
+.page-tableau .tb-surveiller {
+  grid-area: sur;
+}
+.page-tableau .tb-newsletter {
+  grid-area: nl;
+}
+.page-tableau .tb-prop {
+  grid-area: prop;
+}
+
+.page-tableau .tb-case {
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  animation: entree 0.45s var(--sortie) both;
+}
+.page-tableau .tb-portefeuille {
+  animation-delay: 0.05s;
+}
+.page-tableau .tb-surveiller {
+  animation-delay: 0.1s;
+}
+.page-tableau .tb-newsletter {
+  animation-delay: 0.14s;
+}
+.page-tableau .tb-prop {
+  animation-delay: 0.18s;
+}
+.page-tableau .tb-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.page-tableau .tb-entete .kicker {
+  color: var(--ink-2);
+}
+.page-tableau .tb-lien {
+  margin-top: auto;
+  font-size: 13px;
+  align-self: flex-start;
+}
+/* Titre de widget : cliquable, il mène à la page complète */
+.page-tableau .tb-h a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.page-tableau .tb-h a svg {
+  opacity: 0.5;
+  transition:
+    transform 0.2s var(--sortie),
+    opacity 0.2s;
+}
+.page-tableau .tb-h a:hover {
+  color: var(--ink);
+}
+.page-tableau .tb-h a:hover svg {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+/* Verdict temporel : un point de couleur et le mot, à la place des pastilles en majuscules */
+.page-tableau .tb-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.page-tableau .tb-statut i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent);
+}
+.page-tableau .s-go {
+  --c: var(--go);
+}
+.page-tableau .s-urgence {
+  --c: var(--urgence);
+}
+.page-tableau .s-trop_tard {
+  --c: var(--tard);
+}
+
+/* Compatibilité client × tendance : une jauge à trois barres, à l'encre (pas une couleur de verdict) */
+.page-tableau .tb-compat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.page-tableau .tb-compat .barres {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.page-tableau .tb-compat .barres i {
+  width: 4px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+.page-tableau .tb-compat .barres i:nth-child(1) {
+  height: 5px;
+}
+.page-tableau .tb-compat .barres i:nth-child(2) {
+  height: 8px;
+}
+.page-tableau .tb-compat .barres i:nth-child(3) {
+  height: 12px;
+}
+.page-tableau .tb-compat .barres i.plein {
+  background: var(--ink);
+}
+.page-tableau .tb-compat.c-faible {
+  color: var(--ink-2);
+}
+
+/* Enveloppe : la tendance était dans la newsletter reçue */
+.page-tableau .tb-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Tendances validées : grande case photo et petites cases ---------- */
+.page-tableau .tb-validees {
+  border-radius: 28px;
+  padding: 12px;
+  gap: 10px;
+}
+.page-tableau .tb-validees .tb-entete {
+  padding: 2px 4px 0;
+}
+.page-tableau .tb-mosaique {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.page-tableau .tb-minis {
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: 1fr;
+}
+
+.page-tableau .tb-vedette {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 340px;
+  border-radius: var(--r-lg);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 18px 40px rgba(12, 12, 13, 0.16);
+  transition: box-shadow 0.25s;
+}
+.page-tableau .tb-vedette .photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.page-tableau .tb-vedette:hover {
+  box-shadow: 0 22px 48px rgba(12, 12, 13, 0.22);
+}
+.page-tableau .tb-vedette:hover .photo img {
+  transform: scale(1.04);
+}
+.page-tableau .tb-vedette:active {
+  transform: scale(0.997);
+}
+/* Le texte de la grande case est posé sur une plaque de verre sombre, teintée du domaine */
+.page-tableau .tb-vedette-corps {
+  margin: 12px;
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  display: grid;
+  gap: 8px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--t-profond, #261a52) 56%, transparent) 0%,
+    color-mix(in srgb, var(--t-profond, #261a52) 34%, transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px rgba(12, 12, 13, 0.16);
+}
+.page-tableau .tb-vedette .kicker {
+  color: rgba(255, 255, 255, 0.8);
+}
+.page-tableau .tb-vedette .tb-statut {
+  color: #fff;
+}
+.page-tableau .tb-vedette .tb-env {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.page-tableau .tb-etiquettes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-tableau .tb-nom {
+  font-size: clamp(30px, 2.8vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.page-tableau .tb-faits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 20px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.page-tableau .tb-temps {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.page-tableau .tb-temps .num {
+  font-weight: 500;
+  color: #fff;
+}
+.page-tableau .tb-score {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
+.page-tableau .tb-score .score-big small {
+  color: rgba(255, 255, 255, 0.7);
+}
+.page-tableau .tb-vedette .tb-preuves {
+  color: #fff;
+  background: rgba(91, 75, 219, 0.55);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+/* Petites cases en photo de fond, comme la grande (piste B, choix de Gianni, 2 décembre 2026) : la photo remplit
+   toute la case ; nom, secteur, pastille et score tiennent sur une plaque de verre sombre compacte, en bas. La plaque
+   est un peu plus opaque que celle de la grande case, parce que son texte est plus petit (lisibilité d'abord). */
+.page-tableau .tb-mini {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 104px;
+  border-radius: 18px;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(12, 12, 13, 0.14);
+  transition: box-shadow 0.25s;
+  animation: entree 0.45s var(--sortie) both;
+}
+.page-tableau .tb-mini .photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.page-tableau .tb-mini:hover {
+  box-shadow: 0 14px 32px rgba(12, 12, 13, 0.2);
+}
+.page-tableau .tb-mini:hover .photo img {
+  transform: scale(1.05);
+}
+.page-tableau .tb-mini:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.page-tableau .tb-mini:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.page-tableau .tb-mini:nth-child(n + 4) {
+  animation-delay: 0.16s;
+}
+.page-tableau .tb-mini:active {
+  transform: scale(0.99);
+}
+.page-tableau .tb-mini-corps {
+  margin: 6px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--t-profond, #261a52) 62%, transparent) 0%,
+    color-mix(in srgb, var(--t-profond, #261a52) 44%, transparent) 100%
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px rgba(12, 12, 13, 0.14);
+}
+.page-tableau .tb-mini .ident {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.page-tableau .tb-mini .meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-tableau .tb-mini .secteur {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.page-tableau .tb-mini .tb-statut {
+  color: #fff;
+  font-size: 12px;
+  gap: 6px;
+}
+.page-tableau .tb-mini .tb-statut i {
+  width: 7px;
+  height: 7px;
+}
+.page-tableau .tb-mini .tb-preuves {
+  grid-column: 1 / -1;
+  justify-self: start;
+  color: #fff;
+  background: rgba(91, 75, 219, 0.55);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+/* Barre du haut retirée (2 décembre 2026, demande de Gianni) : elle ne portait que le petit titre de la page, qui
+   doublait le grand, et le badge « Données simulées ». */
+.page-verre.page-tableau .topbar {
+  display: none;
+}
+.page-tableau .tb-mini .nom,
+.page-tableau .tb-veille .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.page-tableau .tb-veille .secteur {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .tb-note {
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* ---------- Mon portefeuille ---------- */
+.page-tableau .tb-resume {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.page-tableau .tb-resume .score-md {
+  font-size: 30px;
+}
+.page-tableau .tb-clients {
+  display: grid;
+}
+/* Un client du widget : un clic ouvre sa fiche */
+.page-tableau .tb-client {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.page-tableau .tb-client::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+}
+.page-tableau .tb-client:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+.page-tableau .tb-client:hover::before,
+.page-tableau .tb-client:hover + .tb-client::before {
+  border-color: transparent;
+}
+.page-tableau .tb-client .l1,
+.page-tableau .tb-client .l3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page-tableau .tb-client .nom {
+  font-weight: 500;
+  font-size: 14px;
+}
+.page-tableau .tb-client .type {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.page-tableau .tb-client .l3 {
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.page-tableau .tb-client .piste {
+  color: var(--ink-2);
+}
+.page-tableau .tb-fait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- À surveiller ---------- */
+.page-tableau .tb-surveiller {
+  gap: 8px;
+}
+.page-tableau .tb-veilles {
+  display: grid;
+  gap: 5px;
+}
+.page-tableau .tb-veille {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  padding: 3px 6px 3px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.page-tableau .tb-veille:hover {
+  background: rgba(255, 255, 255, 0.78);
+}
+.page-tableau .tb-veille:active {
+  transform: scale(0.99);
+}
+.page-tableau .tb-veille .tb-statut {
+  margin-left: auto;
+}
+.page-tableau .tb-veille .nom {
+  font-size: 14px;
+}
+.page-tableau .tb-veille .secteur b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.page-tableau .tb-preuves {
+  font-size: 12px;
+  color: #3a2fa0;
+}
+
+/* ---------- Votre newsletter ---------- */
+.page-tableau .tb-nl-titre {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.page-tableau .tb-nl-ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+  color: inherit;
+  text-decoration: none;
+}
+.page-tableau .tb-nl-ligne:hover .nom {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.page-tableau .tb-nl-ligne .kicker {
+  font-size: 10px;
+}
+.page-tableau .tb-nl-ligne .nom {
+  font-size: 14px;
+  font-weight: 500;
+}
+.page-tableau .tb-prochain {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Mes propositions (tableau de bord) ---------- */
+.page-tableau .tb-prop .score-big {
+  font-size: 48px;
+}
+.page-tableau .tb-prop .stat-txt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.page-tableau .tb-prop .dernier {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- Live Trend Radar (radar.html) ---------- */
+/* Filtres en pilule (radar, portefeuille) : la pastille blanche coulisse jusqu'au choix */
+.page-tableau .tb-filtres {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+.page-tableau .tb-segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.page-tableau .tb-segment::-webkit-scrollbar {
+  display: none;
+}
+.page-tableau .tb-segment button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+.page-tableau .tb-segment button:hover,
+.page-tableau .tb-segment button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.page-tableau .tb-glisse {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: var(--r-pill);
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(12, 12, 13, 0.12),
+    0 4px 10px rgba(12, 12, 13, 0.05);
+  transition:
+    transform 0.38s var(--sortie),
+    width 0.38s var(--sortie);
+}
+.page-tableau .tb-compte {
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.page-tableau .rd-liste {
+  padding: 8px 14px 14px;
+  gap: 0;
+}
+.page-tableau .rd-colonnes,
+.page-tableau .rd-ligne {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr) 128px minmax(0, 1.3fr) 84px minmax(0, 1fr)
+    18px;
+  align-items: center;
+  gap: 16px;
+}
+.page-tableau .rd-colonnes {
+  padding: 10px 10px 6px;
+}
+.page-tableau .rd-colonnes .kicker {
+  font-size: 10px;
+}
+.page-tableau .rd-section {
+  padding: 16px 10px 6px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.page-tableau .rd-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Trop tard (radar) et rien à proposer (portefeuille) : estompés, en bas */
+.page-tableau .rd-tard,
+.page-tableau .pf-rien {
+  opacity: 0.62;
+  transition:
+    opacity 0.2s,
+    background 0.15s;
+}
+.page-tableau .rd-tard:hover,
+.page-tableau .pf-rien:hover {
+  opacity: 1;
+}
+.page-tableau .rd-retrait {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.page-tableau .rd-section .kicker {
+  color: var(--ink-2);
+}
+.page-tableau .rd-ligne {
+  padding: 11px 10px;
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.page-tableau .rd-ligne:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+.page-tableau .rd-ligne:active {
+  transform: scale(0.997);
+}
+.page-tableau .rd-tendance {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* Vignette de la tendance : un petit carré arrondi, à gauche du nom. */
+.page-tableau .rd-vignette {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: rgba(12, 12, 13, 0.06);
+  box-shadow:
+    0 0 0 1px rgba(12, 12, 13, 0.06),
+    0 1px 3px rgba(12, 12, 13, 0.08);
+}
+.page-tableau .rd-vignette img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.page-tableau .rd-texte {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.page-tableau .rd-tendance .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.page-tableau .rd-tendance .secteur {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .rd-arrivee {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.page-tableau .rd-arrivee b {
+  font-weight: 500;
+}
+.page-tableau .rd-arrivee span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .rd-score {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.page-tableau .rd-croissance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.page-tableau .rd-croissance b {
+  font-weight: 500;
+}
+.page-tableau .rd-fleche {
+  color: var(--faint);
+  display: grid;
+}
+.page-tableau .rd-ligne:hover .rd-fleche {
+  color: var(--ink);
+}
+.page-tableau .rd-vide {
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+}
+
+/* ---------- Mon portefeuille (portefeuille.html) : une ligne par client ---------- */
+.page-tableau .pf-liste {
+  padding: 8px 14px 14px;
+  gap: 0;
+}
+.page-tableau .pf-colonnes,
+.page-tableau .pf-ligne {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr)
+    104px 84px minmax(0, 0.8fr) 18px;
+  align-items: center;
+  gap: 16px;
+}
+.page-tableau .pf-colonnes {
+  padding: 10px 10px 6px;
+}
+.page-tableau .pf-colonnes .kicker {
+  font-size: 10px;
+}
+.page-tableau .pf-ligne {
+  padding: 12px 10px;
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.page-tableau .pf-ligne:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+.page-tableau .pf-ligne:active {
+  transform: scale(0.997);
+}
+.page-tableau .pf-ligne:hover .rd-fleche {
+  color: var(--ink);
+}
+.page-tableau .pf-client {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.page-tableau .pf-client .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.page-tableau .pf-client .type {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .pf-pays {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.page-tableau .pf-piste {
+  font-size: 14px;
+  font-weight: 500;
+}
+.page-tableau .pf-pourquoi {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.page-tableau .pf-opp {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.page-tableau .pf-prop {
+  font-size: 12px;
+}
+
+/* ---------- Fiche client (client.html) : ses pistes, la simulation, ses propositions ---------- */
+.page-tableau .cl-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.page-tableau .cl-colonne {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.page-tableau .cl-pistes {
+  gap: 4px;
+}
+.page-tableau .cl-colonnes,
+.page-tableau .cl-piste-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 128px 96px 84px 76px minmax(0, 0.9fr);
+  align-items: center;
+  gap: 12px;
+}
+.page-tableau .cl-colonnes {
+  padding: 4px 10px;
+}
+.page-tableau .cl-colonnes .kicker {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.page-tableau .cl-piste-ligne {
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.07);
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.page-tableau .cl-piste-ligne:hover,
+.page-tableau .cl-piste-ligne.actif {
+  background: rgba(255, 255, 255, 0.66);
+}
+.page-tableau .cl-piste-ligne .nom {
+  font-weight: 500;
+  font-size: 15px;
+}
+.page-tableau .cl-piste-ligne b {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.page-tableau .cl-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+  justify-self: end;
+}
+.page-tableau .cl-simu {
+  gap: 14px;
+}
+.page-tableau .cl-select {
+  display: grid;
+  gap: 8px;
+}
+.page-tableau .cl-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  max-width: 440px;
+  height: 44px;
+  padding: 0 42px 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.78)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230c0c0d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 3px rgba(12, 12, 13, 0.06);
+}
+.page-tableau .cl-res {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+}
+.page-tableau .cl-res-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-tableau .cl-res-tete .nom {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: inherit;
+  text-decoration: none;
+}
+.page-tableau .cl-res-tete .nom:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+}
+/* Deux indicateurs nommés : la compatibilité (scores) et le timing (verdict temporel) */
+.page-tableau .cl-indics {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+.page-tableau .cl-indic {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.page-tableau .cl-indic .kicker {
+  font-size: 10px;
+}
+.page-tableau .cl-scores {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  white-space: nowrap;
+}
+.page-tableau .cl-scores b {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.page-tableau .cl-scores .kicker {
+  font-size: 10px;
+  margin-left: 6px;
+}
+.page-tableau .cl-crits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px;
+}
+.page-tableau .cl-crit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+}
+.page-tableau .cl-crit .nom {
+  font-weight: 500;
+}
+.page-tableau .cl-crit .tag {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+.page-tableau .cl-crit b {
+  font-weight: 500;
+  min-width: 26px;
+  text-align: right;
+}
+.page-tableau .cl-crit .barre {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sunken);
+  overflow: hidden;
+}
+.page-tableau .cl-crit .barre i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.page-tableau .cl-avis {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.page-tableau .cl-avis-oui {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-weight: 500;
+}
+.page-tableau .cl-avis-moyen {
+  background: var(--info-bg);
+  color: #3a2fa0;
+}
+.page-tableau .cl-avis-non {
+  background: var(--sunken);
+  color: var(--ink-2);
+}
+.page-tableau .cl-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.page-tableau .cl-prop-form {
+  background: rgba(255, 255, 255, 0.55);
+}
+.page-tableau .cl-cote {
+  position: sticky;
+  top: 16px;
+}
+.page-tableau .cl-props {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+.page-tableau .cl-props li {
+  display: grid;
+  gap: 2px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+  font-size: 13px;
+}
+.page-tableau .cl-props li a {
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+.page-tableau .cl-props li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.page-tableau .cl-props li > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Fiche tendance (tendance.html) : vos clients classés, puis la recherche d'un client ---------- */
+/* En verre comme le tableau de bord (2 décembre 2026) : cartes .card.tb-verre sur le fond flou aux
+   couleurs du domaine du commercial. Les fonds pleins à l'intérieur deviennent des voiles
+   blancs, pour que le verre reste visible. L'aura multicolore de la photo laisse place à un cadre de verre. */
+.page-tableau .card.tb-verre,
+.page-tableau .tuile.tb-verre {
+  border: 0;
+}
+.page-tableau .page-tendance .fiche-visuel.tb-verre {
+  padding: 14px;
+}
+.page-tableau :is(.page-tendance, .page-historique) .sources li {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+.page-tableau :is(.page-tendance, .page-historique) .banner:not(.attention) {
+  background: rgba(255, 255, 255, 0.45);
+}
+.page-tableau .page-tendance .tag {
+  background: rgba(255, 255, 255, 0.6);
+}
+.page-tableau .page-tendance .tag.outline {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--t-profond, #261a52) 16%, transparent);
+}
+/* La fiche tendance garde ses cartes blanches : ici, pas de verre, et le détail se pose sur le fond beige. */
+.page-tableau .fc {
+  display: grid;
+  gap: 14px;
+}
+.page-tableau .fc-carte {
+  display: grid;
+  gap: 14px;
+  container: fc / inline-size;
+}
+.page-tableau .fc-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.page-tableau .fc-compte {
+  white-space: nowrap;
+}
+.page-tableau .fc-liste {
+  display: grid;
+}
+.page-tableau .fc-colonnes,
+.page-tableau .fc-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 20px;
+  align-items: center;
+  gap: 12px;
+}
+.page-tableau .fc-entetes,
+.page-tableau .fc-ouvrir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px 92px 76px;
+  align-items: center;
+  gap: 12px;
+}
+.page-tableau .fc-colonnes {
+  padding: 0 12px 4px;
+}
+.page-tableau .fc-colonnes .kicker {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.page-tableau .fc-ligne {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.page-tableau .fc-ligne:hover,
+.page-tableau .fc-ligne.ouvert {
+  background: rgba(255, 255, 255, 0.5);
+}
+.page-tableau .fc-ligne.ouvert {
+  border-radius: 12px 12px 0 0;
+}
+.page-tableau .fc-ouvrir {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.page-tableau .fc-ouvrir:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.page-tableau .fc-client {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.page-tableau .fc-client .nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.page-tableau .fc-client .type {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .fc-ouvrir b {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.page-tableau .fc-etat {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+}
+.page-tableau .fc-chevron {
+  display: inline-flex;
+  color: var(--muted);
+  transition:
+    transform 0.2s,
+    color 0.2s;
+}
+.page-tableau .fc-ligne:hover .fc-chevron {
+  color: var(--ink);
+}
+.page-tableau .fc-ligne.ouvert .fc-chevron {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+.page-tableau .fc-detail {
+  display: grid;
+  gap: 14px;
+  padding: 4px 12px 16px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 0 0 12px 12px;
+  animation: entree 0.25s ease-out;
+}
+.page-tableau .fc-detail[hidden],
+.page-tableau .fc-res[hidden] {
+  display: none;
+}
+.page-tableau .fc-bloc {
+  display: grid;
+  gap: 10px;
+}
+.page-tableau .fc-detail .cl-avis-oui {
+  background: var(--surface);
+}
+.page-tableau .fc-res .cl-avis-oui {
+  background: rgba(255, 255, 255, 0.6);
+}
+.page-tableau .fc-detail .cl-crit .barre {
+  background: var(--line);
+}
+.page-tableau .fc-detail .prop-form {
+  background: var(--surface);
+}
+.page-tableau .fc-fiche {
+  justify-self: start;
+  font-size: 13px;
+}
+.page-tableau .fc-combo {
+  position: relative;
+  max-width: 440px;
+}
+.page-tableau .fc-champ {
+  position: relative;
+  display: block;
+}
+/* Suggestions sous le champ : posées par-dessus la suite de la carte, sans la pousser. */
+.page-tableau .fc-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow:
+    0 12px 32px rgba(12, 12, 13, 0.12),
+    0 2px 6px rgba(12, 12, 13, 0.06);
+}
+.page-tableau .fc-suggestions[hidden] {
+  display: none;
+}
+.page-tableau .fc-combo.vers-le-haut .fc-suggestions {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.page-tableau .fc-suggestions [role='option'] {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.page-tableau .fc-suggestions [role='option']:hover,
+.page-tableau .fc-suggestions [aria-selected='true'] {
+  background: var(--bg);
+}
+.page-tableau .fc-suggestions .nom {
+  font-size: 14px;
+  font-weight: 500;
+}
+.page-tableau .fc-suggestions .type {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .fc-vide {
+  padding: 8px 10px 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.page-tableau .fc-autres {
+  margin: 0;
+  line-height: 1.7;
+}
+.page-tableau .fc-pioche {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  cursor: pointer;
+}
+.page-tableau .fc-pioche:hover {
+  text-decoration-color: var(--ink);
+}
+.page-tableau .fc-pioche[aria-pressed='true'] {
+  text-decoration: none;
+  color: var(--muted);
+}
+.page-tableau .fc-champ svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.page-tableau .fc-champ input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 40px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.page-tableau .fc-champ input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+.page-tableau .fc-champ input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(12, 12, 13, 0.08);
+}
+.page-tableau .fc-plus {
+  justify-self: start;
+  margin-top: 6px;
+  font-size: 13px;
+}
+/* Carte étroite (fenêtre réduite, téléphone) : la ligne passe sur trois rangs, sans colonnes. */
+@container fc (max-width: 760px) {
+  .page-tableau .fc-colonnes {
+    display: none;
+  }
+  .page-tableau .fc-ligne {
+    grid-template-columns: minmax(0, 1fr) 20px;
+    grid-template-areas: 'ouvrir chevron' 'etat etat';
+    gap: 10px 12px;
+  }
+  .page-tableau .fc-ouvrir {
+    grid-area: ouvrir;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'client client' 'compat compat' 'opp fit';
+    gap: 6px 12px;
+  }
+  .page-tableau .fc-client {
+    grid-area: client;
+  }
+  .page-tableau .fc-compat {
+    grid-area: compat;
+  }
+  .page-tableau .fc-ouvrir b:nth-of-type(1) {
+    grid-area: opp;
+  }
+  .page-tableau .fc-ouvrir b:nth-of-type(2) {
+    grid-area: fit;
+    justify-self: end;
+  }
+  .page-tableau .fc-ouvrir b[data-label]::after {
+    content: ' ' attr(data-label);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .page-tableau .fc-etat {
+    grid-area: etat;
+    justify-self: start;
+  }
+  .page-tableau .fc-chevron {
+    grid-area: chevron;
+    align-self: start;
+  }
+  .page-tableau .fc .cl-crits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-tableau .fc .cl-indics {
+    justify-items: start;
+  }
+  .page-tableau .fc .cl-indic {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tableau .fc-detail {
+    animation: none;
+  }
+  .page-tableau .fc-chevron,
+  .page-tableau .fc-ligne {
+    transition: none;
+  }
+}
+
+/* ---------- Les autres pages en verre (2 décembre 2026) ---------- */
+/* Mes propositions : le compteur posé sur une plaque de verre, sans boîte blanche en plus. */
+.page-tableau .hero-carte.tb-verre .stat {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+/* Accueil, connexion et profil, sans barre latérale : même fond flou (.verre-seul), sans l'aura multicolore. */
+.page-tableau .page-accueil .accueil-fond,
+.page-tableau .page-profil .onb-fond {
+  display: none;
+}
+.page-tableau .page-connexion .carte-blanche {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.page-tableau .page-profil .carte-choix {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.page-tableau .page-profil .carte-choix:hover {
+  border-color: var(--line-strong);
+}
+
+/* ---------- Tablette et téléphone ---------- */
+@media (max-width: 1099px) {
+  .page-tableau .tb-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'val val' 'pf prop' 'pf nl' 'sur sur';
+  }
+}
+@media (max-width: 900px) {
+  .page-tableau .cl-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-tableau .cl-cote {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .page-tableau .rd-colonnes {
+    display: none;
+  }
+  .page-tableau .tb-compte {
+    margin-left: 0;
+  }
+  .page-tableau .pf-colonnes {
+    display: none;
+  }
+  .page-tableau .pf-ligne {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'client opp' 'piste verdict' 'pays prop';
+    gap: 6px 12px;
+  }
+  .page-tableau .pf-client {
+    grid-area: client;
+  }
+  .page-tableau .pf-opp {
+    grid-area: opp;
+    text-align: right;
+  }
+  .page-tableau .pf-piste {
+    grid-area: piste;
+  }
+  .page-tableau .pf-verdict {
+    grid-area: verdict;
+    justify-self: end;
+  }
+  .page-tableau .pf-pays {
+    grid-area: pays;
+  }
+  .page-tableau .pf-prop {
+    grid-area: prop;
+    justify-self: end;
+  }
+  .page-tableau .cl-colonnes {
+    display: none;
+  }
+  .page-tableau .cl-piste-ligne {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'nom etat' 'compat timing' 'opp fit';
+    gap: 6px 12px;
+  }
+  .page-tableau .cl-piste-ligne .nom {
+    grid-area: nom;
+  }
+  .page-tableau .cl-piste-ligne .tb-compat {
+    grid-area: compat;
+  }
+  .page-tableau .cl-piste-ligne .tb-statut {
+    grid-area: timing;
+    justify-self: end;
+  }
+  .page-tableau .cl-piste-ligne b:nth-of-type(1) {
+    grid-area: opp;
+  }
+  .page-tableau .cl-piste-ligne b:nth-of-type(2) {
+    grid-area: fit;
+    justify-self: end;
+  }
+  .page-tableau .cl-etat {
+    grid-area: etat;
+  }
+  .page-tableau .cl-indics {
+    justify-items: start;
+  }
+  .page-tableau .cl-indic {
+    justify-content: flex-start;
+  }
+  .page-tableau .cl-crits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-tableau .cl-piste-ligne b[data-label]::after {
+    content: ' ' attr(data-label);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* Le nom prend toute la largeur à côté du score ; la courbe, en dessous, ne lui vole plus de place. */
+  .page-tableau .rd-ligne {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'tendance tendance score' 'verdict croissance croissance' 'arrivee arrivee arrivee';
+    gap: 8px 12px;
+  }
+  .page-tableau .rd-tendance {
+    grid-area: tendance;
+  }
+  .page-tableau .rd-score {
+    grid-area: score;
+    justify-self: end;
+  }
+  .page-tableau .rd-verdict {
+    grid-area: verdict;
+  }
+  .page-tableau .rd-arrivee {
+    grid-area: arrivee;
+  }
+  .page-tableau .rd-croissance {
+    grid-area: croissance;
+    justify-self: end;
+  }
+  .page-tableau .rd-fleche {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .page-tableau .tb-tete {
+    align-items: flex-start;
+  }
+  .page-tableau .tb-grille {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'val' 'pf' 'sur' 'nl' 'prop';
+  }
+  .page-tableau .tb-mosaique {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-tableau .tb-vedette {
+    min-height: 400px;
+  }
+  .page-tableau .tb-vedette-corps {
+    margin: 10px;
+  }
+  .page-tableau .tb-faits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-tableau .tb-score {
+    justify-items: start;
+    text-align: left;
+    grid-row: 1;
+  }
+  .page-tableau .tb-minis {
+    grid-auto-rows: auto;
+  }
+  .page-tableau .tb-mini {
+    min-height: 120px;
+  }
+  .page-tableau .tb-validees {
+    border-radius: 24px;
+    padding: 12px;
+  }
+}
+
+/* ---------- Sans flou possible, ou transparence réduite à la demande : verre opaque ---------- */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .page-tableau .tb-verre {
+    background: rgba(255, 255, 255, 0.94);
+  }
+  .page-tableau .tb-teinte {
+    background: var(--t-clair);
+  }
+  .page-tableau .tb-vedette-corps,
+  .page-tableau .tb-mini-corps {
+    background: color-mix(in srgb, var(--t-profond, #261a52) 82%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .page-tableau .tb-verre {
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .page-tableau .tb-teinte {
+    background: var(--t-clair);
+  }
+  .page-tableau .tb-vedette-corps,
+  .page-tableau .tb-mini-corps {
+    background: color-mix(in srgb, var(--t-profond, #261a52) 86%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.page-tableau .tb-pret .tb-case,
+.page-tableau .tb-pret .tb-mini {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tableau .tb-case,
+  .page-tableau .tb-mini {
+    animation: none;
+  }
+  .page-tableau .tb-vedette .photo img,
+  .page-tableau .tb-mini .photo img {
+    transition: none;
+  }
+  .page-tableau .tb-verre::before {
+    display: none;
+  }
+  .page-tableau .tb-glisse {
+    transition: none;
+  }
+}
+
+/* ---------- Fiche tendance : arrivée pays par pays et globe (2 décembre 2026, demande de Gianni) ---------- */
+/* Chaque pays suivi a son délai ; le globe (globe.js, repris de la v3) montre le trajet depuis le pays d'origine. */
+.page-tableau .tv-go {
+  --c: var(--go);
+}
+.page-tableau .tv-urgence {
+  --c: var(--urgence);
+}
+.page-tableau .tv-trop_tard {
+  --c: var(--tard);
+}
+.page-tableau .tv-neutre {
+  --c: var(--t-fort, #8f6cf0);
+}
+.page-tableau .tv-origine {
+  --c: var(--ink);
+}
+.page-tableau .tv-inconnu {
+  --c: var(--muted);
+}
+.page-tableau .tm-pile {
+  display: grid;
+  gap: 16px;
+}
+.page-tableau .tm-carte {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.page-tableau .tm-globe {
+  width: 100%;
+  max-width: 300px;
+  justify-self: center;
+}
+.page-tableau .tm-globe svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.page-tableau .tm-globe svg:active {
+  cursor: grabbing;
+}
+.page-tableau .tm-liste {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.page-tableau .tm-lignes {
+  display: grid;
+  gap: 4px;
+}
+.page-tableau .tm-marche {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.page-tableau .tm-marche:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+.page-tableau .tm-marche[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 3px
+    color-mix(in srgb, var(--t-profond, #261a52) 8%, transparent);
+}
+.page-tableau .tm-point {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent);
+}
+.page-tableau .tm-point.tv-inconnu {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.page-tableau .tm-nom {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.page-tableau .tm-verdict {
+  font-size: 13px;
+  font-weight: 500;
+}
+.page-tableau .tm-info {
+  grid-column: 2 / 4;
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .tm-source {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Le globe */
+.page-tableau .gl-stop-a {
+  stop-color: #ffffff;
+}
+.page-tableau .gl-stop-b {
+  stop-color: color-mix(in srgb, var(--t-doux, #e2d8fb) 80%, #ffffff);
+}
+.page-tableau .gl-sphere {
+  fill: url(#gl-ombre);
+  stroke: color-mix(in srgb, var(--t-profond, #261a52) 14%, transparent);
+  stroke-width: 1;
+}
+.page-tableau .gl-graticule {
+  fill: none;
+  stroke: color-mix(in srgb, var(--t-profond, #261a52) 7%, transparent);
+  stroke-width: 0.6;
+}
+.page-tableau .gl-terres {
+  fill: color-mix(in srgb, var(--t-fort, #8f6cf0) 15%, #ffffff);
+  stroke: color-mix(in srgb, var(--t-fort, #8f6cf0) 30%, #ffffff);
+  stroke-width: 0.5;
+}
+.page-tableau .gl-arc {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.page-tableau .gl-arc.tv-inconnu {
+  stroke-dasharray: 2 4;
+}
+.page-tableau .gl-arc.choisi {
+  stroke-width: 2.6;
+  opacity: 1;
+  stroke-dasharray: 6 6;
+  animation: gl-trajet 1.6s linear infinite;
+}
+@keyframes gl-trajet {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.page-tableau .gl-rond {
+  fill: var(--c);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.page-tableau .gl-suivi.tv-inconnu .gl-rond {
+  fill: #ffffff;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.page-tableau .gl-origine .gl-rond {
+  fill: var(--ink);
+}
+.page-tableau .gl-zone {
+  fill: transparent;
+}
+.page-tableau .gl-suivi {
+  cursor: pointer;
+}
+.page-tableau .gl-halo {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gl-halo 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes gl-halo {
+  from {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.page-tableau .gl-nom {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* Le pays retenu pour chaque client, sous son nom */
+.page-tableau .fc-timing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .fc-timing .tb-statut {
+  font-size: 12px;
+  gap: 6px;
+}
+.page-tableau .fc-timing .tb-statut i {
+  width: 7px;
+  height: 7px;
+}
+@media (max-width: 760px) {
+  .page-tableau .tm-carte {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .page-tableau .tm-globe {
+    max-width: 250px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tableau .gl-arc.choisi,
+  .page-tableau .gl-halo {
+    animation: none;
+  }
+}
+
+/* ---------- Propositions au commercial (changement de cible du 3 décembre 2026, demande de Gianni) ----------
+   Le marketeur propose une tendance au commercial qui suit le client ; le commercial la valide ou la refuse.
+   Statut : un point de couleur et le mot, comme le verdict, en plus petit. Page « Mes propositions » : trois
+   colonnes de verre, envoyées (sans réponse), validées et refusées. */
+.page-tableau .p-envoyee {
+  --c: var(--muted);
+}
+.page-tableau .p-validee {
+  --c: var(--go);
+}
+.page-tableau .p-refusee {
+  --c: var(--tard);
+}
+.page-tableau .tb-statut.p-envoyee,
+.page-tableau .tb-statut.p-validee,
+.page-tableau .tb-statut.p-refusee {
+  font-size: 12px;
+  gap: 6px;
+}
+.page-tableau .tb-statut.p-envoyee i,
+.page-tableau .tb-statut.p-validee i,
+.page-tableau .tb-statut.p-refusee i {
+  width: 7px;
+  height: 7px;
+}
+.page-tableau .prop-form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  animation: entree 0.3s var(--sortie);
+}
+.page-tableau .prop-form label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 240px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.page-tableau .cl-action .prop-form {
+  flex: 1 1 auto;
+  max-width: 560px;
+}
+.page-tableau .prop-form textarea {
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  resize: vertical;
+}
+.page-tableau .cl-props li .haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page-tableau .prop-tableau {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.page-tableau .prop-colonne {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  animation: entree 0.45s var(--sortie) both;
+}
+.page-tableau .prop-colonne:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.page-tableau .prop-colonne:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.page-tableau .prop-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 6px 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.page-tableau .prop-titre i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent);
+}
+.page-tableau .prop-titre .num {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.page-tableau .prop-note {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-tableau .prop-carte {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 14px color-mix(in srgb, var(--t-profond, #261a52) 6%, transparent);
+}
+.page-tableau .prop-carte .haut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.page-tableau .prop-carte .photo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.page-tableau .prop-carte .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.page-tableau .prop-carte .ident {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.page-tableau .prop-carte .nom {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: inherit;
+  text-decoration: none;
+}
+.page-tableau .prop-carte .nom:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.page-tableau .prop-carte .quand,
+.page-tableau .prop-carte .mot {
+  margin: 0;
+  color: var(--ink-2);
+}
+.page-tableau .prop-carte .mot {
+  font-style: italic;
+}
+.page-tableau .prop-carte details {
+  border-top: 1px solid rgba(12, 12, 13, 0.08);
+  padding-top: 8px;
+}
+.page-tableau .prop-carte summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page-tableau .prop-carte summary::-webkit-details-marker {
+  display: none;
+}
+.page-tableau .prop-carte summary::after {
+  content: '+';
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.page-tableau .prop-carte details[open] summary::after {
+  content: '−';
+}
+.page-tableau .prop-carte .prep {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.page-tableau .prop-vide {
+  margin: 0;
+  padding: 2px 6px 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 980px) {
+  .page-tableau .prop-tableau {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tableau .prop-colonne,
+  .page-tableau .prop-form {
+    animation: none;
+  }
+}

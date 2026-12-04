@@ -289,6 +289,9 @@ function EnvoiMail({
     | { t: 'ok'; a: string }
     | { t: 'erreur'; msg: string }
   >({ t: 'repos' });
+  const [test, setTest] = useState<'repos' | 'envoi' | 'ok' | 'erreur'>(
+    'repos',
+  );
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
@@ -321,6 +324,23 @@ function EnvoiMail({
     }
   }
 
+  // Envoi de test : la maquette (édition Osmanthus figée) vers l'e-mail de connexion
+  async function testerMaquette() {
+    setTest('envoi');
+    try {
+      const r = await fetch('/api/newsletter/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(90_000),
+      });
+      if (!r.ok) throw new Error();
+      setTest('ok');
+    } catch {
+      setTest('erreur');
+    }
+  }
+
   return (
     <form className="nlx-envoi" onSubmit={envoyer}>
       <div className="titre">Recevoir ce briefing par e-mail</div>
@@ -344,6 +364,20 @@ function EnvoiMail({
         />
         <button type="submit" disabled={etat.t === 'envoi' || !accord}>
           {etat.t === 'envoi' ? 'Envoi…' : 'Recevoir'}
+        </button>
+        <button
+          type="button"
+          onClick={testerMaquette}
+          disabled={test === 'envoi' || !email}
+          title="Envoyer la maquette telle quelle à cette adresse (test)"
+        >
+          {test === 'envoi'
+            ? 'Envoi…'
+            : test === 'ok'
+              ? '✓ Maquette envoyée'
+              : test === 'erreur'
+                ? 'Échec — réessayer'
+                : 'Tester la maquette'}
         </button>
       </div>
       <label className="accord" htmlFor="nl-accord">

@@ -1,13 +1,5 @@
-import { Fragment } from 'react';
-import {
-  BadgeConfiance,
-  Coque,
-  CycleCase,
-  ICONES,
-  Pastille,
-  PiedMaquette,
-  usePret,
-} from '../composants';
+import { Fragment, useEffect, type ReactNode } from 'react';
+import { BadgeConfiance, Coque, PiedMaquette, usePret } from '../composants';
 import {
   photo,
   RYTHMES,
@@ -20,15 +12,13 @@ import { Lien, useBody, useFeuilles } from '../lib/router';
 import * as TB from '../lib/tb';
 import {
   client,
-  clientsConcernes,
   fenetre,
   fmtDelai,
   fmtMarge,
   rendezVous,
-  toutes,
   useTP,
 } from '../lib/tp';
-import bento from '../styles/tableau-bento.css?inline';
+import bento from '../styles/tableau-maquette.css?inline';
 import da from '../styles/da.css?inline';
 
 const Env = () => (
@@ -49,6 +39,50 @@ const Env = () => (
 );
 // Le widget résume : 3 clients au plus, pour tenir dans l'écran. La liste complète est dans Mon portefeuille.
 const CLIENTS_VISIBLES = 3;
+
+const VERDICT: Record<string, string> = {
+  go: 'GO',
+  urgence: 'Urgence',
+  trop_tard: 'Trop tard',
+};
+const Statut = ({ cle }: { cle: string }) =>
+  VERDICT[cle] ? (
+    <span className={`tb-statut s-${cle}`}>
+      <i aria-hidden="true" />
+      {VERDICT[cle]}
+    </span>
+  ) : null;
+const Fleche = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+const Titre = ({
+  id,
+  href,
+  children,
+}: {
+  id: string;
+  href: string;
+  children: ReactNode;
+}) => (
+  <h2 className="kicker tb-h" id={id}>
+    <Lien href={href}>
+      {children}
+      <Fleche />
+    </Lien>
+  </h2>
+);
 
 const Preuves = ({ t }: { t: Tendance }) =>
   modeReelActif() ? (
@@ -76,16 +110,52 @@ export default function Tableau() {
     t.id === idPrincipale || t.id === idTrouvaille;
   const secteur = (t: Tendance) => SECTEURS[t.secteur];
 
+  useEffect(() => {
+    const fond = document.createElement('div');
+    fond.className = 'verre-fond';
+    fond.setAttribute('aria-hidden', 'true');
+    document.body.prepend(fond);
+    const calme = matchMedia('(prefers-reduced-motion: reduce)');
+    let attente = false;
+    let hauteur = 0;
+    const placer = () => {
+      attente = false;
+      const k = calme.matches ? 1 : 0.5;
+      const h = Math.ceil(
+        innerHeight +
+          k * Math.max(0, document.documentElement.scrollHeight - innerHeight) +
+          40,
+      );
+      if (h !== hauteur) {
+        hauteur = h;
+        fond.style.height = `${h}px`;
+      }
+      fond.style.transform = `translate3d(0, ${(-k * scrollY).toFixed(1)}px, 0)`;
+    };
+    const demander = () => {
+      if (!attente) {
+        attente = true;
+        requestAnimationFrame(placer);
+      }
+    };
+    addEventListener('scroll', demander, { passive: true });
+    addEventListener('resize', demander);
+    const ro = new ResizeObserver(demander);
+    ro.observe(document.body);
+    demander();
+    return () => {
+      removeEventListener('scroll', demander);
+      removeEventListener('resize', demander);
+      ro.disconnect();
+      fond.remove();
+    };
+  }, []);
+
   const validees = TB.validees(ctx);
   // La grande case revient à la tendance principale de la newsletter reçue, si elle est validée.
   const iv = validees.findIndex((t) => t.id === idPrincipale);
   if (iv > 0) validees.unshift(validees.splice(iv, 1)[0]);
   const emergentes = TB.emergentes(ctx);
-  const proposables = toutes().filter(
-    (t) => TB.proposable(t) && clientsConcernes(t).length,
-  );
-
-  const n = proposables.length;
   const per = ctx.periode;
   const domaines = (c ? c.domaines : ['fragrance' as const])
     .map((d) => SECTEURS[d])
@@ -97,7 +167,6 @@ export default function Tableau() {
       <Lien className="tb-vedette" href={`/tendance?t=${t.id}`}>
         <div className="photo">
           <img src={photo(t)} alt="" style={{ objectPosition: t.pos }} />
-          <span className="photo-legende">Photo d'illustration</span>
         </div>
         <div className="tb-vedette-corps">
           <div className="tb-etiquettes">
@@ -112,7 +181,9 @@ export default function Tableau() {
           <h3 className="tb-nom">{t.nom}</h3>
           <div className="tb-faits">
             <div className="tb-temps">
-              <Pastille cle={f.verdict} />
+              {(!t.fenetre.nonEstimee || f.verdict === 'trop_tard') && (
+                <Statut cle={f.verdict} />
+              )}
               <span className="num">
                 Arrivée en {t.cible} · {fmtDelai(f)}
               </span>
@@ -138,13 +209,22 @@ export default function Tableau() {
   }
 
   function mini(t: Tendance) {
-    const f = fenetre(t);
     return (
-      <Lien className="tb-mini tb-verre" href={`/tendance?t=${t.id}`}>
-        <div className="haut">
+      <Lien className="tb-mini" href={`/tendance?t=${t.id}`}>
+        <div className="photo">
+          <img
+            src={photo(t).replace('w=1600', 'w=720')}
+            alt=""
+            style={{ objectPosition: t.pos }}
+          />
+        </div>
+        <div className="tb-mini-corps">
           <span className="ident">
             <span className="nom">{t.nom}</span>
-            <span className="secteur">{secteur(t)}</span>
+            <span className="meta">
+              <span className="secteur">{secteur(t)}</span>
+              <Statut cle={fenetre(t).verdict} />
+            </span>
           </span>
           <span
             className="tb-note score-md num"
@@ -152,17 +232,8 @@ export default function Tableau() {
           >
             {t.tds.score}
           </span>
+          <Preuves t={t} />
         </div>
-        <div className="ligne">
-          <Pastille cle={f.verdict} />
-          <span className="delai" title={`Arrivée estimée en ${t.cible}`}>
-            <span className="num">{fmtDelai(f)}</span>
-          </span>
-        </div>
-        <span className="cas">
-          {f.cas} cas comparables · confiance {f.confiance}
-        </span>
-        <Preuves t={t} />
       </Lien>
     );
   }
@@ -176,9 +247,9 @@ export default function Tableau() {
           aria-labelledby="h-pf"
         >
           <div className="tb-entete">
-            <h2 className="kicker" id="h-pf">
+            <Titre id="h-pf" href="/portefeuille">
               Mon portefeuille
-            </h2>
+            </Titre>
           </div>
           <div className="banner attention">
             <div>
@@ -195,17 +266,15 @@ export default function Tableau() {
       .map((id) => ({ cl: client(id), p: TB.pistes(id)[0] }))
       .sort((a, b) => (b.p ? b.p.m.opp : -1) - (a.p ? a.p.m.opp : -1));
     const avecPiste = lignes.filter((l) => l.p).length;
-    const autres = lignes.length - CLIENTS_VISIBLES;
     return (
       <section
         className="tb-case tb-verre tb-portefeuille"
         aria-labelledby="h-pf"
       >
         <div className="tb-entete">
-          <h2 className="kicker" id="h-pf">
+          <Titre id="h-pf" href="/portefeuille">
             Mon portefeuille
-          </h2>
-          {avecPiste > 0 && <span className="kicker">Opportunity</span>}
+          </Titre>
         </div>
         <div className="tb-resume">
           <span className="score-md num">{lignes.length}</span>
@@ -217,46 +286,37 @@ export default function Tableau() {
           {lignes.slice(0, CLIENTS_VISIBLES).map(({ cl, p }) => {
             const fait = p && TB.rendezVousDe(p.t.id, cl.id);
             return (
-              <div className="tb-client" key={cl.id}>
-                <div className="l1">
+              <Lien
+                className="tb-client"
+                key={cl.id}
+                href={p ? `/tendance?t=${p.t.id}#clients` : '/portefeuille'}
+              >
+                <span className="l1">
                   <span className="nom">{cl.nom}</span>
-                  {p && <span className="tb-opp num">{p.m.opp}</span>}
-                </div>
-                <div className="l2">
-                  <span className="type">{cl.type || 'Client importé'}</span>
-                </div>
-                <div className="l3">
-                  {!p ? (
-                    <span className="muted">Aucune piste pour l’instant</span>
-                  ) : fait ? (
+                  {fait && (
+                    <span className="tb-statut p-validee">
+                      <i aria-hidden="true" />
+                      Rendez-vous déclaré
+                    </span>
+                  )}
+                </span>
+                <span className="type">{cl.type || 'Client importé'}</span>
+                <span className="l3">
+                  {p ? (
                     <>
                       <span className="piste">{p.t.nom}</span>
-                      <span className="tb-fait">
-                        {ICONES.check}
-                        Rendez-vous déclaré
-                      </span>
+                      <Statut cle={fenetre(p.t).verdict} />
                     </>
                   ) : (
-                    <>
-                      <span className="piste">{p.t.nom}</span>
-                      <Lien
-                        className="lien-fleche"
-                        href={`/tendance?t=${p.t.id}#clients`}
-                      >
-                        Prendre rendez-vous
-                      </Lien>
-                    </>
+                    <span className="piste muted">
+                      Aucune piste pour l’instant
+                    </span>
                   )}
-                </div>
-              </div>
+                </span>
+              </Lien>
             );
           })}
         </div>
-        <Lien className="lien-fleche tb-lien" href="/portefeuille">
-          {autres > 0
-            ? `Voir les ${lignes.length} clients`
-            : 'Voir mon portefeuille'}
-        </Lien>
       </section>
     );
   }
@@ -276,24 +336,9 @@ export default function Tableau() {
       <section className="tb-tete">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="tb-titre" id="titre">
-            {c && c.prenom ? `Bonjour ${c.prenom}` : 'Bonjour'}
+            Tableau de bord
           </h1>
-          <p className="tb-sous-titre" id="sous-titre">
-            {n > 1 ? (
-              <>
-                <b>{n} pistes</b> à proposer à vos clients {per[0]}
-              </>
-            ) : n ? (
-              <>
-                <b>Une piste</b> à proposer à vos clients {per[0]}
-              </>
-            ) : (
-              `Aucune piste à proposer à vos clients ${per[0]}`
-            )}
-            .
-          </p>
         </div>
-        <CycleCase />
       </section>
 
       <div className="tb-grille" id="grille">
@@ -303,9 +348,9 @@ export default function Tableau() {
             aria-labelledby="h-validees"
           >
             <div className="tb-entete">
-              <h2 className="kicker" id="h-validees">
+              <Titre id="h-validees" href="/radar">
                 Tendances validées · {validees.length}
-              </h2>
+              </Titre>
             </div>
             <div className="tb-mosaique">
               {vedette(validees[0])}
@@ -334,12 +379,9 @@ export default function Tableau() {
           aria-labelledby="h-surv"
         >
           <div className="tb-entete">
-            <h2 className="kicker" id="h-surv">
+            <Titre id="h-surv" href="/radar">
               Émergentes, à surveiller · {emergentes.length}
-            </h2>
-            <Lien className="tb-vers" href="/radar">
-              Live Trend Radar{ICONES.arrow}
-            </Lien>
+            </Titre>
           </div>
           {emergentes.length ? (
             <div className="tb-veilles">
@@ -368,7 +410,7 @@ export default function Tableau() {
                       </span>
                     )
                   )}
-                  <Pastille cle={fenetre(t).verdict} />
+                  <Statut cle={fenetre(t).verdict} />
                 </Lien>
               ))}
             </div>
@@ -384,9 +426,9 @@ export default function Tableau() {
           aria-labelledby="h-nl"
         >
           <div className="tb-entete">
-            <h2 className="kicker" id="h-nl">
+            <Titre id="h-nl" href="/newsletter">
               Votre newsletter
-            </h2>
+            </Titre>
           </div>
           <p className="tb-nl-titre">Votre briefing {per[1]}</p>
           {tp && (
@@ -408,18 +450,17 @@ export default function Tableau() {
           <span className="tb-prochain">
             Prochain briefing le {RYTHMES[rythme].prochaine}
           </span>
-          <Lien className="lien-fleche tb-lien" href="/newsletter">
-            Relire la newsletter
-          </Lien>
         </section>
 
         <section
-          className={`tb-case tb-verre tb-rdv ${teinte}`}
+          className={`tb-case tb-verre tb-prop ${teinte}`}
           aria-labelledby="h-rdv"
         >
-          <h2 className="kicker" id="h-rdv">
-            Rendez-vous
-          </h2>
+          <div className="tb-entete">
+            <Titre id="h-rdv" href="/historique">
+              Mes rendez-vous
+            </Titre>
+          </div>
           <span className="score-big num">{rdvs.length}</span>
           <span className="stat-txt">
             {rdvs.length > 1
@@ -431,9 +472,6 @@ export default function Tableau() {
               Dernier : {tDernier.nom} · {client(dernier.client).nom}
             </span>
           )}
-          <Lien className="lien-fleche tb-lien" href="/historique">
-            Mes rendez-vous
-          </Lien>
         </section>
       </div>
 
