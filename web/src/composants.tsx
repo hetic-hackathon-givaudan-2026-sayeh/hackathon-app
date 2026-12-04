@@ -276,7 +276,7 @@ const NAV: [string, keyof typeof ICONES, string, Actif][] = [
   ['/tableau', 'feed', 'Tableau de bord', 'tableau'],
   ['/radar', 'radar', 'Live Trend Radar', 'radar'],
   ['/portefeuille', 'portefeuille', 'Mon portefeuille', 'portefeuille'],
-  ['/historique', 'agenda', 'Mes rendez-vous', 'historique'],
+  ['/historique', 'agenda', 'Mes propositions', 'historique'],
   ['/newsletter', 'mail', 'Ma newsletter', 'newsletter'],
 ];
 
