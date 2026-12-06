@@ -1,7 +1,5 @@
 # Rétrospective — Collaboration avec la Data/IA et le Product
 
-> Relis et ajuste à ta voix, remplace les `#__` par les vrais numéros de PR/commit, puis supprime cette ligne.
-
 - **Équipe** : TrendPulse (GR20) — HETIC × Givaudan
 - **Auteur** : Ahmed Sayeh (tech-lead)
 - **Période** : semaine 1 (24 nov. 2026) → tag `m3` (6 déc. 2026)

@@ -1,7 +1,5 @@
 # Rétrospective — L'IA dans le produit et dans ma façon de travailler
 
-> Relis et ajuste à ta voix, ajoute 1-2 exemples précis (prompt, PR) si tu veux, puis supprime cette ligne.
-
 - **Équipe** : TrendPulse (GR20)
 - **Auteur** : Ahmed Sayeh (tech-lead)
 
