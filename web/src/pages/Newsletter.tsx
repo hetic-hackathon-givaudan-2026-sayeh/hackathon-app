@@ -784,7 +784,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
             </div>
 
             <div className="etiquette">
-              <span>03</span>Votre prochain rendez-vous
+              <span>03</span>Votre prochaine proposition
             </div>
             {m && cl ? (
               <div className="client verre">
@@ -815,7 +815,7 @@ export default function Newsletter({ d: param }: { d: string | null }) {
                   .
                 </p>
                 <Lien className="cta" href={`/tendance?t=${t.id}#clients`}>
-                  Voir les preuves et préparer le rendez-vous
+                  Voir les preuves et préparer la proposition
                   <span aria-hidden="true">↗</span>
                 </Lien>
                 {autres.length > 0 && (
