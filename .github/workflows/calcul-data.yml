@@ -33,6 +33,13 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # Le code data ajoute des colonnes au fil des versions : mise à jour idempotente du schéma
+      # (ajoute tables et colonnes manquantes, ne supprime jamais rien), avant le calcul
+      - name: Mise à jour du schéma de la base data
+        run: python run.py db-upgrade
+        env:
+          DATABASE_URL: ${{ secrets.DATA_DATABASE_URL }}
+
       - name: Collecte et calcul des scores
         run: python pipeline.py
         env:

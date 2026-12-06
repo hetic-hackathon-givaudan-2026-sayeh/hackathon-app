@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BadgeConfiance,
   Coque,
   CycleCase,
   ICONES,
@@ -11,7 +12,8 @@ import {
 import { SECTEURS, V3, type Tendance } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
 import * as TB from '../lib/tb';
-import { fenetre, signe, useTP } from '../lib/tp';
+import { modeReelActif, seuilConfiance } from '../lib/modeReel';
+import { fenetre, fmtDelai, signe, useTP } from '../lib/tp';
 import bento from '../styles/tableau-bento.css?inline';
 import da from '../styles/da.css?inline';
 
@@ -39,19 +41,21 @@ function ligne(t: Tendance) {
       <span className="rd-tendance">
         <span className="nom">{t.nom}</span>
         <span className="secteur">{SECTEURS[t.secteur]}</span>
-        {t.confiance.score < 70 && (
-          <span className="tb-preuves">
-            Preuves insuffisantes · confiance {t.confiance.score} sur 100
-          </span>
+        {modeReelActif() ? (
+          <BadgeConfiance t={t} />
+        ) : (
+          t.confiance.score < seuilConfiance() && (
+            <span className="tb-preuves">
+              Preuves insuffisantes · confiance {t.confiance.score} sur 100
+            </span>
+          )
         )}
       </span>
       <span className="rd-verdict">
         <Pastille cle={f.verdict} />
       </span>
       <span className="rd-arrivee">
-        <b className="num">
-          Dans {f.min} à {f.max} mois
-        </b>
+        <b className="num">{fmtDelai(f)}</b>
         <span>
           {t.cible} · {f.cas} cas comparables · confiance {f.confiance}
         </span>
@@ -81,7 +85,7 @@ export default function Radar() {
   useFeuilles([da, bento]);
   useBody(
     `page-verre page-radar theme-${ctx.edition}${pret ? ' tb-pret' : ''}`,
-    'Live Trend Radar · TrendPulse (maquette de test)',
+    'Live Trend Radar · TrendPulse',
   );
   const [filtre, setFiltre] = useState<Record<Cle, string>>({
     secteur: 'tous',

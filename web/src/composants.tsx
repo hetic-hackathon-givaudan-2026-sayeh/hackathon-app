@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { V3 } from './donnees/base';
+import { V3, type Tendance } from './donnees/base';
 import { etatDonnees } from './donnees/data-api';
-import { Lien } from './lib/router';
+import { basculerMode, modeReelActif, seuilConfiance } from './lib/modeReel';
+import { quitter, session } from './lib/compte';
+import { Lien, naviguer } from './lib/router';
 import { cycle, reglerCycle } from './lib/tp';
 
 // Fleur des sources de la v3 : huit pétales, un par type de source.
@@ -29,16 +31,35 @@ export function Fleur({ taille = 25, couleur = '#fff' }) {
 }
 
 export function Logo({ taille = 40 }: { taille?: number }) {
+  return <LogoPulse taille={taille} />;
+}
+
+export function LogoPulse({ taille = 40 }: { taille?: number }) {
   return (
     <span
-      className="logo-tuile"
+      className="logo-pulse"
       style={{
         width: taille,
         height: taille,
         borderRadius: Math.round(taille / 3),
       }}
     >
-      <Fleur taille={Math.round(taille * 0.62)} />
+      <svg
+        width={Math.round(taille * 0.7)}
+        height={Math.round(taille * 0.7)}
+        viewBox="200 200 184 184"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M214 302h36c9 0 14-4 17-10" />
+        <path d="M259 330l55-110" />
+        <path d="M370 302h-36c-9 0-14 4-17 10" />
+        <path d="M285 362l38-76" />
+      </svg>
     </span>
   );
 }
@@ -99,6 +120,11 @@ export const ICONES = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   ),
+  guide: (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...trait}>
+      <path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z" />
+    </svg>
+  ),
   info: (
     <svg width="16" height="16" viewBox="0 0 24 24" {...trait}>
       <circle cx="12" cy="12" r="9" />
@@ -122,13 +148,25 @@ export const ICONES = {
 };
 
 export function ChipLive({ court = true }: { court?: boolean }) {
+  const reel = modeReelActif() && etatDonnees.source === 'data';
+  const horsLigne = modeReelActif() && etatDonnees.source !== 'data';
   // Scores du modèle data pour une partie des tendances, le reste vient du jeu de démonstration
-  const long =
-    etatDonnees.source === 'data'
-      ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
-      : 'Données simulées (jeu de démonstration)';
-  const brefs =
-    etatDonnees.source === 'data' ? 'Modèle data' : 'Données simulées';
+  const long = reel
+    ? 'Toutes les tendances du modèle data · confiance affichée'
+    : horsLigne
+      ? 'Modèle data injoignable · jeu de démonstration affiché'
+      : etatDonnees.source === 'data'
+        ? `Scores du modèle data (${etatDonnees.reelles.length} tendances), reste simulé`
+        : etatDonnees.calculees
+          ? `Modèle data : ${etatDonnees.calculees} tendances calculées, preuves encore insuffisantes (confiance sous 70) : scores de démonstration affichés`
+          : 'Données simulées (jeu de démonstration)';
+  const brefs = reel
+    ? 'Modèle data'
+    : horsLigne
+      ? 'Démonstration'
+      : etatDonnees.source === 'data'
+        ? 'Modèle data'
+        : 'Données simulées';
   return (
     <span className="chip-live">
       <span className="pip" />
@@ -141,6 +179,49 @@ export function ChipLive({ court = true }: { court?: boolean }) {
         long
       )}
     </span>
+  );
+}
+
+// Confiance du modèle data, toujours accompagnée de son étiquette quand elle est sous le seuil
+export function BadgeConfiance({ t }: { t: Tendance }) {
+  const faible = t.confiance.score < seuilConfiance();
+  return (
+    <span className={`badge-confiance${faible ? ' faible' : ''}`}>
+      confiance {t.confiance.score} sur 100
+      {faible && <b> · confiance faible · à valider</b>}
+    </span>
+  );
+}
+
+// Bouton discret, en coin : bascule entre les données du modèle et la maquette d'origine
+export function BoutonMode() {
+  const reel = modeReelActif();
+  return (
+    <button
+      type="button"
+      onClick={basculerMode}
+      title={reel ? 'Passer à la maquette' : 'Passer aux données du modèle'}
+      aria-label={
+        reel ? 'Passer à la maquette' : 'Passer aux données du modèle'
+      }
+      style={{
+        position: 'fixed',
+        right: 8,
+        bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+        zIndex: 999,
+        padding: '4px 6px',
+        border: 0,
+        background: 'transparent',
+        font: '10px/1 monospace',
+        color: '#888',
+        opacity: 0.35,
+        cursor: 'pointer',
+      }}
+      onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
+      onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.35')}
+    >
+      {reel ? '● réel' : '○ maquette'}
+    </button>
   );
 }
 
@@ -195,7 +276,7 @@ const NAV: [string, keyof typeof ICONES, string, Actif][] = [
   ['/tableau', 'feed', 'Tableau de bord', 'tableau'],
   ['/radar', 'radar', 'Live Trend Radar', 'radar'],
   ['/portefeuille', 'portefeuille', 'Mon portefeuille', 'portefeuille'],
-  ['/historique', 'agenda', 'Mes rendez-vous', 'historique'],
+  ['/historique', 'agenda', 'Mes propositions', 'historique'],
   ['/newsletter', 'mail', 'Ma newsletter', 'newsletter'],
 ];
 
@@ -267,7 +348,7 @@ export function Coque({
       <div className="main">
         <header className="topbar" id="topbar">
           <span className="kicker">{kicker}</span>
-          <ChipLive />
+          <CompteCourant />
         </header>
         <main className={classeContenu} id={idContenu}>
           {children}
@@ -277,13 +358,33 @@ export function Coque({
   );
 }
 
-export function PiedMaquette() {
+// Compte ouvert dans ce navigateur, et de quoi en changer (vide les données locales)
+function CompteCourant() {
+  const s = session();
+  if (!s) return null;
   return (
-    <p className="pied-maquette">
-      Maquette de test · toutes les données sont simulées · clients génériques,
-      sans marque réelle
-    </p>
+    <span
+      className="small muted"
+      style={{ marginLeft: 'auto', display: 'inline-flex', gap: 10 }}
+    >
+      <span title={s.email}>{s.nom}</span>
+      <button
+        type="button"
+        className="btn lien"
+        style={{ padding: 0, height: 'auto' }}
+        onClick={() => {
+          quitter();
+          naviguer('/connexion', true);
+        }}
+      >
+        Changer d'utilisateur
+      </button>
+    </span>
   );
+}
+
+export function PiedMaquette() {
+  return null;
 }
 
 // Réglage du cycle de développement (− et +) : les verdicts se recalculent partout.

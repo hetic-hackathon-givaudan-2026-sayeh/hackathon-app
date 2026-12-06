@@ -1,6 +1,8 @@
 import express from 'express';
 import { Pool } from 'pg';
+import { preparerComptes, routesComptes } from './comptes.js';
 import { preparerTable, routesNewsletter } from './newsletter.js';
+import { routesNewsletterTest } from './newsletterTest.js';
 
 // En dev, lit api/.env ; en production, l'hébergeur fournit les variables
 try {
@@ -290,11 +292,20 @@ server.get('/data-api/*chemin', async (req, res) => {
   res.status(response.status).json(await response.json());
 });
 
+// --- Comptes légers : nom + e-mail, données persistées (voir comptes.ts) ---
+routesComptes(server, pool);
+preparerComptes(pool).catch((e: Error) =>
+  console.error('tables comptes non créées :', e.message),
+);
+
 // --- Newsletter par e-mail (voir newsletter.ts) ---
 routesNewsletter(server, pool);
 preparerTable(pool).catch((e: Error) =>
   console.error('table abonnes non créée :', e.message),
 );
+
+// --- Test d'envoi de la maquette newsletter (voir newsletterTest.ts) ---
+routesNewsletterTest(server);
 
 // Sans hôte explicite, Node écoute sur toutes les interfaces
 server.listen(port, () => console.log(`API sur http://localhost:${port}`));

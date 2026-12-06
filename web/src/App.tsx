@@ -6,6 +6,7 @@ import Configuration from './pages/Configuration';
 import Connexion from './pages/Connexion';
 import Historique from './pages/Historique';
 import Newsletter from './pages/Newsletter';
+import PriseEnMain from './pages/PriseEnMain';
 import Portefeuille from './pages/Portefeuille';
 import Radar from './pages/Radar';
 import Tableau from './pages/Tableau';
@@ -13,6 +14,7 @@ import Tendance from './pages/Tendance';
 
 // Pages de l'outil : on n'y entre qu'une fois connecté.
 const PROTEGEES = new Set([
+  'configuration',
   'tableau',
   'tendance',
   'radar',
@@ -64,6 +66,8 @@ export default function App() {
       return <Radar />;
     case 'portefeuille':
       return <Portefeuille />;
+    case 'prise-en-main':
+      return <PriseEnMain />;
     case 'historique':
       return <Historique />;
     default:

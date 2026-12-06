@@ -8,8 +8,9 @@ import {
 } from '../composants';
 import { NOMS_PAYS, SECTEURS, type Client } from '../donnees/base';
 import { Lien, useBody, useFeuilles } from '../lib/router';
+import { seuilConfiance } from '../lib/modeReel';
 import * as TB from '../lib/tb';
-import { client, fenetre, rendezVous, useTP } from '../lib/tp';
+import { client, fenetre, fmtDelai, rendezVous, useTP } from '../lib/tp';
 import bento from '../styles/tableau-bento.css?inline';
 import da from '../styles/da.css?inline';
 
@@ -25,7 +26,7 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
       <>
         <span className="tb-fait">
           {ICONES.check}
-          Rendez-vous déclaré le {fait.declare}
+          Proposé le {fait.declare}
           {fait.prevu ? `, prévu le ${fait.prevu}` : ''}
         </span>
         <Lien className="lien-fleche" href="/historique">
@@ -37,11 +38,11 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
     action = (
       <>
         <Lien className="btn sm" href={`/tendance?t=${t.id}#clients`}>
-          Prendre rendez-vous
+          Proposer
         </Lien>
         <span className="muted">
-          Arrivée en {t.cible} dans {f.min} à {f.max} mois · {f.cas} cas
-          comparables · confiance {f.confiance}
+          Arrivée en {t.cible} · {fmtDelai(f)} · {f.cas} cas comparables ·
+          confiance {f.confiance}
         </span>
       </>
     );
@@ -56,7 +57,7 @@ function piste(cl: Client, { t, m, proposable }: Rapprochement) {
     action = (
       <span className="tb-preuves">
         Preuves insuffisantes : confiance de {t.confiance.score} sur 100, pour
-        un seuil de 70.
+        un seuil de {seuilConfiance()}.
       </span>
     );
   return (
@@ -115,7 +116,7 @@ export default function Portefeuille() {
   useFeuilles([da, bento]);
   useBody(
     `page-verre page-portefeuille theme-${ctx.edition}${pret ? ' tb-pret' : ''}`,
-    'Mon portefeuille · TrendPulse (maquette de test)',
+    'Mon portefeuille · TrendPulse',
   );
   const ids = ctx.portefeuille;
   const domaines = (ctx.c ? ctx.c.domaines : ['fragrance' as const])
@@ -145,8 +146,8 @@ export default function Portefeuille() {
                 <b>
                   {ids.length} client{ids.length > 1 ? 's' : ''}
                 </b>{' '}
-                · {avecPiste} avec une piste à proposer · {rdv} rendez-vous
-                déclaré{rdv > 1 ? 's' : ''}
+                · {avecPiste} avec une piste à proposer · {rdv} proposition
+                {rdv > 1 ? 's' : ''}
               </>
             ) : (
               'Votre portefeuille est vide.'

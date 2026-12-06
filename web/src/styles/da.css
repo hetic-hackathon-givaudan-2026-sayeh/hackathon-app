@@ -134,6 +134,47 @@ input {
     var(--g4) 100%
   );
 }
+.logo-pulse {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid rgba(12, 12, 13, 0.08);
+}
+.guide-etapes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  width: min(560px, 100%);
+  text-align: left;
+}
+.guide-etapes li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow);
+}
+.guide-etapes .kicker {
+  padding-top: 3px;
+}
+.guide-etapes strong {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.guide-etapes p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
 .marque {
   display: inline-flex;
   align-items: center;
@@ -1706,16 +1747,16 @@ input {
   justify-items: center;
   text-align: center;
 }
+.connexion-page {
+  background: #fff;
+  color: var(--ink);
+}
 .connexion .carte-blanche {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 20px;
   padding: 24px;
   display: grid;
   gap: 14px;
   justify-items: center;
   width: 100%;
-  box-shadow: 0 18px 40px rgba(12, 12, 13, 0.1);
 }
 .missions {
   display: grid;
@@ -2060,13 +2101,6 @@ input {
     transform 0.25s var(--sortie),
     box-shadow 0.25s var(--sortie),
     background 0.2s;
-}
-.tuile:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 22px 44px rgba(12, 12, 13, 0.14);
-}
-.tuile:active {
-  transform: translateY(-1px) scale(0.99);
 }
 .tuile .haut {
   display: flex;
@@ -3916,4 +3950,14 @@ input {
   .nl6-entete p {
     font-size: 16px;
   }
+}
+
+/* Mode réel : confiance du modèle data, étiquetée quand elle est sous 70 */
+.badge-confiance {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.badge-confiance.faible b {
+  color: #b3261e;
+  font-weight: 600;
 }

@@ -1,10 +1,21 @@
-# PulseTrack
+# TrendPulse
+
+**🔗 Lien public : https://trendpulse-web-vjvc.onrender.com** (en ligne jusqu'au 31 décembre)
 
 Projet de notre équipe pour le hackathon HETIC × Givaudan (novembre 2026), thème 3 du challenge : « de la tendance émergente aux opportunités de demain ».
 
 PulseTrack aide Givaudan à ne pas investir de temps et de ressources dans chaque buzz viral : l'outil détecte les tendances de goût et de parfum, distingue une vraie tendance d'un simple buzz, estime si elle peut marcher dans un autre pays, puis propose le produit à fabriquer. L'IA tourne en local : aucune donnée ne part chez un fournisseur externe.
 
 Ce dépôt contient l'environnement de développement commun (API, front, base PostgreSQL, IA locale), lancé dans un dev container identique sur Mac, Windows et Linux.
+
+## Ce qui est simulé (version en ligne)
+
+Pour que le lien public marche seul, à 0 € et sans IA en direct :
+
+- **Les tendances et scores** servis en ligne sont **pré-calculés** par notre pipeline Data/IA et stockés en base (cache) ; ils ne sont pas recalculés à chaque visite (voir `docs/adr/0007-cache.md`).
+- **L'IA générative** (explications, argumentaires) tourne **en local** (Ollama) et **n'est pas active en ligne** : en prod, seules les données pré-calculées sont servies (voir `docs/adr/0002-fournisseur-ia.md` et `0007-cache.md`).
+- **Les clients du portefeuille sont fictifs** (démo), pas de vraies données Givaudan.
+- Un **mode maquette** (données entièrement fictives) reste accessible via le bouton « Passer à la maquette ».
 
 ## L'équipe
 

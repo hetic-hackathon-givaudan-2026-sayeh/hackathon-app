@@ -6,7 +6,7 @@ import v3 from './v3.json';
 
 export type Secteur = 'food' | 'fragrance' | 'beauty';
 export type Rubrique = 'proposer' | 'surveiller' | 'ailleurs';
-export type Verdict = 'go' | 'urgence' | 'trop_tard';
+export type Verdict = 'go' | 'urgence' | 'trop_tard' | 'surveiller';
 export type Rythme = 'hebdo' | 'quinzaine' | 'mois';
 
 export type Client = {
@@ -54,9 +54,29 @@ export type Tendance = {
     penalite: number;
   };
   confiance: { score: number; details: string[] };
+  // Mode réel : fenêtre d'arrivée calculée par le modèle data, marché par marché
+  marches?: {
+    code: string;
+    min: number | null;
+    max: number | null;
+    cas: number;
+    confiance: string;
+  }[];
+  // Mode réel : projection statistique du modèle data (tous marchés), à titre indicatif
+  projection?: {
+    direction: 'hausse' | 'declin' | 'plateau' | null;
+    fiabilite: string;
+  };
   signaux: number;
   sources: Source[];
-  fenetre: { min: number; max: number; cas: number; confiance: string };
+  fenetre: {
+    min: number;
+    max: number;
+    cas: number;
+    confiance: string;
+    // Mode réel : le modèle data n'a pas pu estimer de délai (message du modèle)
+    nonEstimee?: string;
+  };
   matching: Match[];
 };
 
@@ -462,6 +482,11 @@ export const VERDICTS: Record<
     label: 'Trop tard',
     phrase: 'Le cycle dépasse le délai estimé',
     classe: 'tard',
+  },
+  surveiller: {
+    label: 'À surveiller',
+    phrase: 'Fenêtre non estimée : le modèle data manque de cas comparables',
+    classe: 'aucun',
   },
 };
 
